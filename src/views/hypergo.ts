@@ -1,3 +1,4 @@
+import { FLAT } from '../surface/polygon';
 import { Topology } from '../topology';
 import {
   hyperGoBoard, hyperGoCurrentTurn, hyperGoGameOver, hyperGoCaptures, hyperGoLastMove,
@@ -36,9 +37,9 @@ const disk = createDiskRenderer<null>({
   prepareDraw: () => null,
 
   fillCell(ctx, cell: HyperCell): void {
-    // Goban wood, with the checker parity kept as a subtle two-tone so the
+    // Slate, with the checker parity kept as a subtle two-tone so the
     // tiling stays readable under stones.
-    ctx.fillStyle = cell.light ? '#d8b06a' : '#cda65f';
+    ctx.fillStyle = cell.light ? '#34433f' : '#283431';
     ctx.fill();
   },
 
@@ -48,15 +49,15 @@ const disk = createDiskRenderer<null>({
     const r = apparent * 0.78;
     ctx.beginPath();
     ctx.arc(px, py, r, 0, 2 * Math.PI);
-    ctx.fillStyle = stone === 'black' ? '#1c1c1e' : '#f2f2f0';
+    ctx.fillStyle = stone === 'black' ? FLAT.blackFill : FLAT.whiteFill;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.lineWidth = Math.max(0.4, apparent * 0.05);
+    ctx.strokeStyle = stone === 'black' ? FLAT.blackLine : FLAT.whiteLine;
+    ctx.lineWidth = Math.max(0.4, apparent * 0.08);
     ctx.stroke();
     if (hyperGoLastMove === cell.id) {
       ctx.beginPath();
       ctx.arc(px, py, r * 0.35, 0, 2 * Math.PI);
-      ctx.strokeStyle = stone === 'black' ? '#f2f2f0' : '#1c1c1e';
+      ctx.strokeStyle = stone === 'black' ? FLAT.blackLine : FLAT.whiteLine;
       ctx.lineWidth = Math.max(0.6, apparent * 0.07);
       ctx.stroke();
     }

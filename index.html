@@ -18,97 +18,100 @@
 </head>
 
 <body class="catalog-page picker-page">
+  <svg class="defs" width="0" height="0" aria-hidden="true">
+    <filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" result="d"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 -2.6 0 0 2.15" result="g"/>
+      <feComposite in="d" in2="g" operator="in"/>
+    </filter>
+  </svg>
   <div id="catalog">
-    <header class="site-header">
-      <a class="wordmark" href="./index.html" aria-label="Topologic Games home">
-        <img class="wordmark-mark" src="./favicon.svg" alt="" width="28" height="28">
-        <span>Topologic Games</span>
-      </a>
-      <nav class="site-menu">
-        <a id="move-alert" class="move-alert" href="./home.html" hidden></a>
-        <a href="./players.html">Players</a>
-        <a href="./watch.html">Watch</a>
-        <a href="./leaderboard.html">Scores</a>
-        <a href="./about.html">About</a>
-        <a class="site-menu-account" href="./home.html">Account</a>
-      </nav>
-    </header>
+    <div class="blackboard" id="blackboard">
+      <header class="site-header">
+        <a class="wordmark" href="./index.html" aria-label="Topologic Games home">
+          <img class="wordmark-mark" src="./favicon.svg" alt="" width="24" height="24">
+          <span>Topologic Games</span>
+        </a>
+        <nav class="site-menu">
+          <a id="move-alert" class="move-alert" href="./home.html" hidden></a>
+          <a href="./players.html">Players</a>
+          <a href="./watch.html">Watch</a>
+          <a href="./leaderboard.html">Scores</a>
+          <a href="./about.html">About</a>
+          <a class="site-menu-account" href="./home.html">Account</a>
+        </nav>
+      </header>
 
+      <div class="stage" id="stage">
+        <canvas id="surface-canvas" aria-label="3D view of the board. Drag to turn it."></canvas>
+        <canvas id="preview-canvas" aria-label="Flat view of the board and its glued edges"></canvas>
+      </div>
 
-    <div class="picker">
+      <div class="detail-head">
+        <h1 id="detail-name"></h1>
+        <p id="detail-surface" class="detail-surface"></p>
+      </div>
+
       <aside class="picker-list">
-        <span class="step-label"><b>1</b> Board</span>
-        <input id="catalog-search" type="search" placeholder="Search surfaces" autocomplete="off"
-          spellcheck="false" aria-label="Search surfaces">
+        <h2 class="step-label">Boards</h2>
+        <input id="catalog-search" type="search" placeholder="Search" autocomplete="off"
+          spellcheck="false" aria-label="Search boards">
         <div id="topo-list"></div>
         <p id="catalog-empty" hidden>0 boards match.</p>
       </aside>
 
-      <section class="picker-detail">
-        <div class="detail-head">
-          <span id="detail-kicker" class="stage-kicker"></span>
-          <h2 id="detail-name"></h2>
-          <span id="detail-surface" class="detail-surface"></span>
+      <aside class="picker-start">
+        <div class="picker-step">
+          <h2 class="step-label">Diagram</h2>
+          <div class="edge-figure">
+            <div id="detail-polygon"></div>
+            <div id="detail-spec" class="detail-spec"></div>
+          </div>
         </div>
-        <div class="stage" id="stage">
-          <canvas id="surface-canvas" aria-label="3D view of the board"></canvas>
-          <canvas id="preview-canvas" aria-label="Flat view of the board and its glued edges"></canvas>
-          <span class="preview-badge" id="preview-badge"></span>
-          <div class="stage-hint" id="stage-hint">drag to rotate</div>
+        <div class="picker-step">
+          <h2 class="step-label">Game</h2>
+          <div id="game-options" class="game-options"></div>
+          <p id="detail-desc" class="detail-desc"></p>
+          <p id="verdict-note" class="verdict-note"></p>
         </div>
-        <div class="view-bar" id="view-bar" hidden>
+        <div class="picker-step">
+          <div id="mode-toggle" class="segmented" role="group" aria-label="Local or online">
+            <button class="seg-btn active" data-mode="playground">Local</button>
+            <button class="seg-btn" data-mode="challenge">Online</button>
+          </div>
+          <p id="mode-note"></p>
+          <a id="play-btn" class="play-btn" href="#">Play</a>
+        </div>
+      </aside>
+
+      <div class="view-bar" id="view-bar" hidden>
+        <p id="view-desc" class="view-desc"></p>
+        <div class="view-row">
           <button id="view-play" class="view-play" aria-label="Pause the tour of views" title="Pause tour">
             <svg viewBox="0 0 16 16" aria-hidden="true"><rect class="ico-pause" x="3" y="2" width="3.5" height="12"/><rect class="ico-pause" x="9.5" y="2" width="3.5" height="12"/><path class="ico-play" d="M4 2 L14 8 L4 14 Z"/></svg>
           </button>
-          <div id="view-toggle" class="segmented view-toggle" role="group" aria-label="View">
-            <button class="seg-btn active" data-view="board"><b>1</b> Board</button>
-            <button class="seg-btn" data-view="tiling"><b>2</b> Tiling</button>
-            <button class="seg-btn" data-view="surface"><b>3</b> Surface</button>
+          <div class="scrub" id="scrub">
+            <input id="view-scrub" type="range" min="0" max="2" step="0.001" value="0" aria-label="Board to surface">
+            <div id="view-toggle" class="scrub-stops" role="group" aria-label="View"></div>
           </div>
+          <button id="view-inside" class="view-inside" aria-pressed="false">Stand on the board</button>
         </div>
-        <p id="view-desc" class="view-desc" hidden></p>
-
-        <div class="detail-body">
-          <p id="detail-desc" class="detail-desc"></p>
-          <div id="detail-spec" class="detail-spec"></div>
-        </div>
-      </section>
-
-      <aside class="picker-start">
-        <div class="picker-step">
-          <span class="step-label"><b>2</b> Game</span>
-          <div id="game-options" class="game-options"></div>
-          <p id="verdict-note" class="verdict-note"></p>
-        </div>
-
-        <div class="picker-step">
-          <span class="step-label"><b>3</b> Local or online</span>
-          <div id="mode-toggle" class="segmented">
-            <button class="seg-btn active" data-mode="playground">Playground</button>
-            <button class="seg-btn" data-mode="challenge">Challenge</button>
-          </div>
-          <p id="mode-note"></p>
-        </div>
-
-        <a id="play-btn" class="play-btn" href="#">Play <span aria-hidden="true">&rarr;</span></a>
-      </aside>
+      </div>
     </div>
 
     <section class="how">
       <div class="how-step">
-        <span class="how-num">1 Board</span>
-        <h3>Fundamental domain</h3>
-        <p>One copy of the board. Each edge is identified with another edge (by translation, glide reflection, or quarter turn), reflects onto itself, or is a wall. A piece crossing an identified edge re-enters at its image.</p>
+        <h3>Board</h3>
+        <p>One copy of the board. Each edge is glued to another edge, reflects onto itself, or is a wall. Edges drawn in the same colour are the same line; the arrows show which way round they meet. A piece crossing a glued edge re-enters at its image.</p>
       </div>
       <div class="how-step">
-        <span class="how-num">2 Tiling</span>
-        <h3>Tiling of the plane</h3>
-        <p>The plane tiled by images of the board under its symmetry group; each copy is translated, rotated, or reflected per its edge identification. A line of movement is a straight line in the plane, projected back onto the board.</p>
+        <h3>Tiling</h3>
+        <p>The plane covered by copies of the board, each translated, rotated or reflected as its edge is glued. Every copy is the same board: a piece moves in all of them at once. A rook move is a straight line here, whatever it looks like on the board.</p>
       </div>
       <div class="how-step">
-        <span class="how-num">3 Surface</span>
-        <h3>Quotient surface</h3>
-        <p>The board with identified edges joined: a torus, a Klein bottle, a projective plane. No per-surface rule changes or setup shifts; degenerate outcomes are reported as they fall. Torus chess is checkmate at move zero.</p>
+        <h3>Surface</h3>
+        <p>The tiling wound up until every copy lies on the board: a torus, a Klein bottle, a projective plane. Rules and starting positions are the same on all of them, and degenerate outcomes are reported as they fall. Torus chess is checkmate at move zero.</p>
       </div>
     </section>
   </div>

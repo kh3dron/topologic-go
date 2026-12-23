@@ -8,6 +8,17 @@ import { SurfacePlan } from './plan';
 
 export type V3 = [number, number, number];
 
+// Hex-torus boards are drawn in axial coordinates on a square sheet; while the
+// sheet is flat it is sheared so the hexagons come out regular. The shear eases
+// out as the fold starts.
+const HEX_SCALE = 1.62;
+export function shearFlat(p: V3, k: number): V3 {
+  if (k <= 0) return p;
+  const x = p[0] * (1.5 / HEX_SCALE), z = Math.sqrt(3) * (p[2] + p[0] / 2) / HEX_SCALE;
+  return [p[0] + (x - p[0]) * k, p[1], p[2] + (z - p[2]) * k];
+}
+export const shearAt = (plan: SurfacePlan, t: number): number => (plan.shear ? 1 - seg(t, 0, 0.35) : 0);
+
 const TAU = Math.PI * 2;
 const L = 2;   // flat sheet spans [-1, 1] on both axes
 
@@ -16,7 +27,7 @@ function clamp01(x: number): number {
 }
 
 // smoothstep on a sub-interval of the timeline
-function seg(t: number, a: number, b: number): number {
+export function seg(t: number, a: number, b: number): number {
   const x = clamp01((t - a) / (b - a));
   return x * x * (3 - 2 * x);
 }
@@ -42,11 +53,11 @@ function bendAxis(x: number, f: number, len: number): { c: V3; n: V3 } {
   return { c: [r * s, 0, -r + r * co + f * len / TAU], n: [s, 0, co] };
 }
 
-function lerp3(a: V3, b: V3, k: number): V3 {
+export function lerp3(a: V3, b: V3, k: number): V3 {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
 
-function flat(u: number, v: number): V3 {
+export function flat(u: number, v: number): V3 {
   return [(u - 0.5) * L, 0, (v - 0.5) * L];
 }
 
@@ -56,7 +67,7 @@ function cylinder(u: number, v: number, t: number): V3 {
 }
 
 // rows roll into the tube cross-section; columns run along the tube
-function tube(u: number, v: number, f: number): V3 {
+export function tube(u: number, v: number, f: number): V3 {
   const [z, y] = roll((v - 0.5) * L, f, L);
   return [(u - 0.5) * L, y, z];
 }
@@ -85,25 +96,47 @@ function mobius(u: number, v: number, t: number): V3 {
   return [c[0] + w * ca * n[0], c[1] + w * sa, c[2] + w * ca * n[2]];
 }
 
-// Classic Klein bottle immersion. bu runs along the tube, bv around it; the
-// tube ends meet with bv -> pi - bv, which is the board's row flip.
-function bottle(u: number, v: number): V3 {
-  const bu = u * Math.PI;
-  const bv = Math.PI / 2 - TAU * (v - 0.5);
-  const cu = Math.cos(bu), su = Math.sin(bu), cv = Math.cos(bv), sv = Math.sin(bv);
-  const c2 = cu * cu, c3 = c2 * cu, c4 = c2 * c2, c5 = c4 * cu, c6 = c4 * c2, c7 = c6 * cu;
-  const x = (-2 / 15) * cu * (3 * cv - 30 * su + 90 * c4 * su - 60 * c6 * su + 5 * cu * cv * su);
-  const y = (-1 / 15) * su * (3 * cv - 3 * c2 * cv - 48 * c4 * cv + 48 * c6 * cv - 60 * su
-    + 5 * cu * cv * su - 5 * c3 * cv * su - 80 * c5 * cv * su + 80 * c7 * cv * su);
-  const z = (2 / 15) * (3 + 5 * cu * su) * sv;
-  // stand the bottle upright: its profile lies in x/y, with y the long axis
-  return [x * 0.42, -(y - 2) * 0.42, z * 0.42];
+// Classic Klein bottle immersion, as a centre line in the x/y plane plus a ring:
+// point = centre + sin(a) * P + cos(a) * r * (0, 0, -1), a = 2 pi (v - 1/2).
+// One period in u turns P into -P, which is the board's row flip.
+const B = 0.42;
+function bottleSpine(u: number): { x: number; y: number; px: number; py: number; r: number } {
+  const cu = Math.cos(u * Math.PI), su = Math.sin(u * Math.PI);
+  const c2 = cu * cu, c4 = c2 * c2, c6 = c4 * c2, w = 3 + 5 * cu * su;
+  return {
+    x: (2 / 15) * cu * su * (-30 + 90 * c4 - 60 * c6) * B,
+    y: (2 - 4 * su * su) * B,
+    px: (2 / 15) * cu * w * B,
+    py: (1 / 15) * su * (3 - 3 * c2 - 48 * c4 + 48 * c6 + 5 * cu * su * (1 - c2 - 16 * c4 + 16 * c6)) * B,
+    r: (2 / 15) * w * B,
+  };
 }
 
+// Angle of P from straight up, continuous along the whole line.
+const TURNS = 256;
+const turn = new Float64Array(TURNS + 1);
+for (let i = 1; i <= TURNS; i++) {
+  const p = bottleSpine((i - 1) / TURNS), q = bottleSpine(i / TURNS);
+  turn[i] = turn[i - 1] + Math.atan2(q.px * p.py - q.py * p.px, q.px * p.px + q.py * p.py);
+}
+function spineTurn(u: number): number {
+  const k = Math.floor(u), x = (u - k) * TURNS, i = Math.min(TURNS - 1, Math.floor(x));
+  return k * turn[TURNS] + turn[i] + (turn[i + 1] - turn[i]) * (x - i) - turn[TURNS / 2];
+}
+
+// Tube -> bottle. The rings are turned into place rather than interpolated
+// point by point, which would pinch the tube wherever a ring has to turn over.
 function klein(u: number, v: number, t: number): V3 {
-  const f1 = seg(t, 0, 0.45);
-  const f2 = seg(t, 0.4, 1);
-  return lerp3(tube(u, v, f1), bottle(u, v), f2);
+  const f1 = seg(t, 0, 0.45), k = seg(t, 0.4, 1);
+  const p = tube(u, v, f1);
+  if (k <= 0) return p;
+  const s = bottleSpine(u);
+  const size = 1 + (s.r * Math.PI - 1) * k;
+  // quarter turn about the tube's axis, then each ring by its own angle
+  const g = (-Math.PI / 2) * k, cg = Math.cos(g), sg = Math.sin(g);
+  const y = (p[1] * cg - p[2] * sg) * size, z = (p[1] * sg + p[2] * cg) * size;
+  const a = -spineTurn(u) * k;
+  return [p[0] * (1 - k) + s.x * k - Math.sin(a) * y, s.y * k + Math.cos(a) * y, z];
 }
 
 // Square -> disk (elliptical grid map); odd-symmetric, so antipodal boundary
@@ -174,12 +207,12 @@ function windmill(u: number, v: number, t: number): V3 {
   const th = Math.PI * f1;
   const top = b > 0;
   const bc = top ? b * Math.cos(th) : b;
-  const by = top ? b * Math.sin(th) : 0;
+  const by = top ? -b * Math.sin(th) : 0;   // under, so the face stays outside
   // distances to the doubled triangle's three sides, in the folded half
   const uu = top ? v : u, vv = top ? u : v;
   const d1 = Math.max(0, vv - uu), d2 = Math.max(0, uu), d3 = Math.max(0, 1 - vv);
   const bump = 3 * Math.cbrt(d1 * d2 * d3);
-  const h = 0.55 * f2 * bump * (top ? 1 : -1);
+  const h = 0.55 * f2 * bump * (top ? -1 : 1);
   return [(a + bc) * s2 * L, by * L + h, (a - bc) * s2 * L];
 }
 
@@ -196,7 +229,20 @@ function canonical(plan: SurfacePlan, u: number, v: number, t: number): V3 {
   }
 }
 
+// (u, v) in the canonical frame of plan.rot, and a canonical point turned back.
+export function toCanonical(plan: SurfacePlan, u: number, v: number): [number, number] {
+  return plan.rot === 0 ? [u, v] : plan.rot === 1 ? [v, 1 - u] : [1 - v, u];
+}
+export function fromCanonical(plan: SurfacePlan, p: V3): V3 {
+  return plan.rot === 0 ? p : plan.rot === 1 ? [-p[2], p[1], p[0]] : [p[2], p[1], -p[0]];
+}
+
 export function embed(plan: SurfacePlan, u: number, v: number, t: number): V3 {
+  const k = shearAt(plan, t);
+  return k > 0 ? shearFlat(embedRaw(plan, u, v, t), k) : embedRaw(plan, u, v, t);
+}
+
+export function embedRaw(plan: SurfacePlan, u: number, v: number, t: number): V3 {
   if (plan.rot === 0) return canonical(plan, u, v, t);
   if (plan.rot === 1) {
     const p = canonical(plan, v, 1 - u, t);

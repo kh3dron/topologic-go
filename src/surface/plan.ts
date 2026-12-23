@@ -18,7 +18,8 @@ export const EDGES: EdgeName[] = ['left', 'right', 'top', 'bottom'];
 // turn: adjacent edge (quarter-turn about a corner).
 export type EdgeKind = 'wall' | 'mirror' | 'wrap' | 'flip' | 'fold' | 'turn' | 'other';
 
-export interface EdgeInfo { kind: EdgeKind; partner: EdgeName | null; }
+// reversed: a point at index i along the edge meets index n-1-i of the partner.
+export interface EdgeInfo { kind: EdgeKind; partner: EdgeName | null; reversed: boolean; }
 
 export type SurfaceKind =
   | 'flat' | 'cylinder' | 'mobius' | 'torus' | 'klein' | 'projective' | 'purse' | 'windmill';
@@ -33,6 +34,7 @@ export interface SurfacePlan {
   foldRight: boolean;   // purse: canonical right edge is a fold
   closed: boolean;      // purse: canonical top/bottom wrap (pillowcase)
   name: string;         // short surface name for captions
+  shear?: boolean;      // hex torus: the flat sheet is an axial rhombus
 }
 
 type Cell = [number, number];
@@ -58,23 +60,23 @@ function classifyEdge(topo: Topology, edge: EdgeName): EdgeInfo {
   const [inner, outer] = edgeCells(edge, i, n);
   const a = topo.project(inner[0], inner[1], n);
   const b = topo.project(outer[0], outer[1], n);
-  if (!b) return { kind: 'wall', partner: null };
-  if (same(a, b)) return { kind: 'mirror', partner: null };
+  if (!b) return { kind: 'wall', partner: null, reversed: false };
+  if (same(a, b)) return { kind: 'mirror', partner: null, reversed: false };
   for (const f of EDGES) {
     for (let j = 0; j < n; j++) {
       const [fi, fo] = edgeCells(f, j, n);
       if (fi[0] !== b[0] || fi[1] !== b[1]) continue;
       if (!same(topo.project(fo[0], fo[1], n), a)) continue;
-      if (f === edge) return { kind: j === n - 1 - i ? 'fold' : 'other', partner: f };
+      if (f === edge) return { kind: j === n - 1 - i ? 'fold' : 'other', partner: f, reversed: true };
       if (f === OPPOSITE[edge]) {
-        if (j === i) return { kind: 'wrap', partner: f };
-        if (j === n - 1 - i) return { kind: 'flip', partner: f };
-        return { kind: 'other', partner: f };
+        if (j === i) return { kind: 'wrap', partner: f, reversed: false };
+        if (j === n - 1 - i) return { kind: 'flip', partner: f, reversed: true };
+        return { kind: 'other', partner: f, reversed: false };
       }
-      return { kind: 'turn', partner: f };
+      return { kind: 'turn', partner: f, reversed: j !== i };
     }
   }
-  return { kind: 'other', partner: null };
+  return { kind: 'other', partner: null, reversed: false };
 }
 
 const unglued = (k: EdgeKind) => k === 'wall' || k === 'mirror';

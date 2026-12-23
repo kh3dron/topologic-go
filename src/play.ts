@@ -50,8 +50,8 @@ document.getElementById('show-boundaries')!.addEventListener('change', (e) => {
 });
 
 // ==================== 3D SURFACE DOCK ====================
-// Square-grid topology games get a live 3D view of the glued surface. Three.js
-// loads only when the dock is first shown. The on/off choice persists.
+// Every game gets a live, playable 3D view of its board. Three.js loads only
+// when the dock is first shown. The on/off choice persists.
 const SURFACE_PREF = 'topologic.surface3d';
 const surfaceDock = document.getElementById('surface-dock')!;
 const surfaceToggle = document.getElementById('show-surface') as HTMLInputElement;
@@ -70,17 +70,10 @@ function setSurfacePref(on: boolean): void {
   try { localStorage.setItem(SURFACE_PREF, on ? '1' : '0'); } catch { /* ignore */ }
 }
 
-function surfaceEligible(): boolean {
-  const view = viewFor(currentGame);
-  return view.usesTopology && view.family === 'square-grid';
-}
-
 function syncSurfaceDock(): void {
-  const eligible = surfaceEligible();
-  document.getElementById('surface-control')!.classList.toggle('visible', eligible);
-  const show = eligible && surfaceToggle.checked;
-  surfaceDock.hidden = !show;
-  if (!show) return;
+  document.getElementById('surface-control')!.classList.add('visible');
+  surfaceDock.hidden = !surfaceToggle.checked;
+  if (surfaceDock.hidden) return;
   if (liveSurface) { liveSurface.refresh(); return; }
   if (liveLoading) return;
   liveLoading = true;
@@ -88,7 +81,7 @@ function syncSurfaceDock(): void {
     liveSurface = mountLiveSurface(
       document.getElementById('surface-live') as HTMLCanvasElement,
       document.getElementById('surface-name')!,
-      [...document.querySelectorAll<HTMLButtonElement>('#surface-views .seg-btn')],
+      document.getElementById('surface-views')!,
     );
   }).catch(() => {
     surfaceDock.hidden = true;
@@ -100,6 +93,12 @@ surfaceToggle.checked = surfacePref();
 surfaceToggle.addEventListener('change', () => {
   setSurfacePref(surfaceToggle.checked);
   syncSurfaceDock();
+});
+const surfaceExpand = document.getElementById('surface-expand')!;
+surfaceExpand.addEventListener('click', () => {
+  const big = surfaceDock.classList.toggle('expanded');
+  surfaceExpand.textContent = big ? 'Shrink' : 'Expand';
+  surfaceExpand.setAttribute('aria-pressed', String(big));
 });
 document.getElementById('surface-close')!.addEventListener('click', () => {
   surfaceToggle.checked = false;

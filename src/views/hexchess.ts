@@ -4,6 +4,7 @@ import {
   allHexCells, hexKey, hexColorIndex, hexBoard, hexCurrentTurn, hexSelected, hexGameOver,
   hexLegalDestinations, hexCheckedKingKey, isHexInCheck, clickHex, resetHex, loadHexState, serializeHex, setHexOnline,
 } from '../hexchess';
+import { hexFileLabel, hexRankLabel } from '../engine/games/hexchess';
 import { Extent, GameView, InfoPanel, RenderDeps, capitalize } from './kit';
 
 const HEX_CELL = 28; // flat-top hexagon circumradius (base, pre-zoom)
@@ -71,7 +72,7 @@ export const hexView: GameView = {
       minX = Math.min(minX, x - halfW); maxX = Math.max(maxX, x + halfW);
       minY = Math.min(minY, y - halfH); maxY = Math.max(maxY, y + halfH);
     }
-    const pad = 2;
+    const pad = Math.round(s * 0.8);         // room for the coordinates
     const W = Math.ceil(maxX - minX) + pad * 2;
     const H = Math.ceil(maxY - minY) + pad * 2;
     const ox = -minX + pad, oy = -minY + pad;
@@ -134,6 +135,24 @@ export const hexView: GameView = {
       });
 
       svg.appendChild(g);
+    }
+
+    const label = (x: number, y: number, text: string) => {
+      const t = document.createElementNS(SVG_NS, 'text');
+      t.setAttribute('x', x.toFixed(2));
+      t.setAttribute('y', y.toFixed(2));
+      t.setAttribute('font-size', (s * 0.42).toFixed(1));
+      t.setAttribute('class', 'hex-coord');
+      t.textContent = text;
+      svg.appendChild(t);
+    };
+    const firstOfRank = new Set<number>();
+    for (const [q, r] of [...cells].sort((a, b) => a[0] - b[0])) {
+      const x = cx(q) + ox, y = cy(q, r) + oy, rank = hexRankLabel(q, r);
+      if (rank === 1) label(x, y + halfH + s * 0.36, hexFileLabel(q));
+      if (firstOfRank.has(rank)) continue;
+      firstOfRank.add(rank);
+      label(x - s * 1.02, y - s * 0.42, String(rank));
     }
 
     boardEl.style.display = 'block';

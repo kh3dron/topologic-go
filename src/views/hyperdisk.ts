@@ -8,6 +8,7 @@
 // and an inactive game's stale canvas can never react to events (dragging is
 // only ever armed by that instance's live canvas).
 
+import { FLAT } from '../surface/polygon';
 import {
   mobMul, mobInverse, mobApply, mobTranslation0, mobDistRatio,
 } from '../hyperchess';
@@ -158,9 +159,9 @@ export function createDiskRenderer<D>(paint: DiskPaint<D>): DiskRenderer {
         // The horizon: everything inside is the (infinite) hyperbolic plane.
         ctx.beginPath();
         ctx.arc(cx, cy, diskR, 0, 2 * Math.PI);
-        ctx.fillStyle = '#3a3a3e';
+        ctx.fillStyle = FLAT.void;
         ctx.fill();
-        ctx.strokeStyle = '#565660';
+        ctx.strokeStyle = FLAT.blackLine;
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -182,11 +183,11 @@ export function createDiskRenderer<D>(paint: DiskPaint<D>): DiskRenderer {
 
           paint.fillCell(ctx, cell, apparent, d);
 
-          ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.strokeStyle = FLAT.line;
           ctx.lineWidth = Math.min(1, Math.max(0.3, apparent * 0.02));
           ctx.stroke();
 
-          // Wall edges: the board ends here (thick ink, like the classic border).
+          // Wall edges: the board ends here (thick chalk, like the classic border).
           const neighbors = geo.neighbors(cell.id);
           for (let e = 0; e < edgeCount; e++) {
             if (neighbors[e] !== null) continue;
@@ -196,8 +197,8 @@ export function createDiskRenderer<D>(paint: DiskPaint<D>): DiskRenderer {
               const p = pts[(ptsPerEdge * e + i) % pts.length];
               ctx.lineTo(p[0], p[1]);
             }
-            ctx.strokeStyle = '#17171a';
-            ctx.lineWidth = Math.max(1, apparent * 0.14);
+            ctx.strokeStyle = FLAT.whiteFill;
+            ctx.lineWidth = Math.max(1, apparent * 0.09);
             ctx.stroke();
           }
 

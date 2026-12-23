@@ -9,6 +9,7 @@ npm run dev -- --port 5199 --strictPort   # then drive with Playwright (below)
 ```
 
 - `scripts/census.ts` prints MOVE-0 / singular cells / verdict for every (game, topology) — the fastest signal that engine or registry changes are sane
+- `scripts/cover.ts` checks the tiling-to-surface animation for every topology: run it after any change to `src/surface/{plan,cover,embed}.ts`
 - `scripts/smoke-online.mjs` — end-to-end backend smoke (needs SUPABASE_URL / ANON_KEY / SERVICE_ROLE_KEY env; creates and cleans up throwaway users)
 - `scripts/smoke-ui.mjs` — headless-Chromium UI smoke over the built `dist/` (landing picker, one chess move, one Go stone, about census). Needs `npm run build` first plus `npm i --no-save playwright && npx playwright install chromium`. CI (`.github/workflows/ci.yml`) runs typecheck + census + build + this smoke on every PR and push to `main`
 
@@ -17,9 +18,9 @@ npm run dev -- --port 5199 --strictPort   # then drive with Playwright (below)
 - `npm i --no-save playwright` if missing; run driver scripts from the repo root so `node_modules` resolves
 - Viewport 1600x950; watch `pageerror` and console errors on every page
 - Landing (`/`):
-  - Picker items: `#topo-list button` (accordion; groups start collapsed — click `.topo-group-header` first)
+  - Picker items: `#topo-list button` (groups start expanded; `.topo-group-header` toggles)
   - Selection updates `#detail-name`, `#detail-surface`, `#detail-spec`, `#game-options`, `#verdict-note`, `#play-btn` href
-  - There is NO card grid and NO `#mode-<id>` buttons anywhere (removed in the picker redesign)
+  - 3D stage: `.stage.is-3d` when ready; set `#view-scrub` (0 to 2) and dispatch `input` for an exact position, or click `#view-toggle [data-view]`; `#view-inside` toggles the eye-level camera
 - Playground (`/play.html?g=<game>&t=<topo>`):
   - Status: `#status`; info panel: `#mode-description`, `#mode-article`, `#mode-spec`, `#mode-links`
   - Variant is fixed by URL; switching happens back on the landing (`#catalog-link`)
@@ -28,13 +29,14 @@ npm run dev -- --port 5199 --strictPort   # then drive with Playwright (below)
   - Clicking canonical cell (r,c): cells are `.square, .void-cell` (chess/snake) or `.go-intersection, .void-cell` (Go); index i maps to plane cell `(floor(i/cols), i%cols)` with cols = length of `#board`'s computed `grid-template-columns`; find an i where `window.__topo.project(R, C, size)` equals the target and the rect is inside `#board-container`, then `.click()` it
   - Hyperbolic chess (`?g=hyperchess`) has no DOM cells: it renders to `.hyper-canvas`. Drive moves via `window.__hyper.click(cellId)` (plus `board() / turn() / over() / cellCount()`); real-mouse tests must compute Poincare-disk coordinates themselves (view home is centred on the white queen's forward edge; the spine runs vertically)
   - Overlay: `#topology-overlay`, `.topo-tile`, `.topo-label` (ORIGINAL / REFLECTED / ROTATED 90|180|270)
+  - 3D dock: `#surface-dock`, `#surface-expand`, buttons `#surface-views .seg-btn` (built per game); wait 3.3 s after a stop button before clicking the 3D board by coordinates
   - Zoom: `#zoom-in` / `#zoom-out` / `#zoom-level`; wheel throttled 120ms
 - About (`/about.html`): `.catalog-entry` per topology, `#census-table` rows per (game, topology)
 - The committed harness notes live in `.claude/skills/verify/SKILL.md`; if it disagrees with the DOM, the DOM wins — update the skill
 
 ## Add a topology
 
-- One entry in `TOPOLOGIES` (`src/topology.ts`): `project()` + metadata. Everything else follows automatically (picker entry, preview animation, 3D views, overlay, census, about page). The 3D fold needs the edge pattern to match a family in `src/surface/plan.ts`; a new pattern renders flat with coloured seams until an embedding is added to `src/surface/embed.ts`
+- One entry in `TOPOLOGIES` (`src/topology.ts`): `project()` + metadata. Everything else follows automatically (picker entry, preview animation, 3D views, overlay, census, about page). The 3D fold needs the edge pattern to match a family in `src/surface/plan.ts`; a new pattern renders flat until an embedding is added to `src/surface/embed.ts` and its winding to `src/surface/cover.ts`; then run `npx tsx scripts/cover.ts`
 - `project` must be constant on group orbits — reduce coordinates in a canonical order (e.g. undo column glide, then fold rows) and spot-check compositions at corners
 - `periodX`/`periodY`: wrap period in board-lengths; `null` = wall axis; a glide (wrap+flip) axis has period 2, a reflect (fold) axis period 2, plain wrap 1
 - Checklist:

@@ -64,14 +64,11 @@
         <header class="surface-dock-head">
           <span class="surface-dock-title">3D</span>
           <span id="surface-name" class="surface-dock-name"></span>
+          <button id="surface-expand" class="surface-dock-btn" aria-pressed="false">Expand</button>
           <button id="surface-close" class="surface-dock-btn" aria-label="Hide 3D view" title="Hide">&times;</button>
         </header>
         <canvas id="surface-live" aria-label="Current position in 3D. Drag to rotate, click a cell to play it."></canvas>
-        <div id="surface-views" class="segmented surface-views" role="group" aria-label="3D view">
-          <button class="seg-btn" data-view="board">Board</button>
-          <button class="seg-btn" data-view="tiling">Tiling</button>
-          <button class="seg-btn active" data-view="surface">Surface</button>
-        </div>
+        <div id="surface-views" class="segmented surface-views" role="group" aria-label="3D view"></div>
       </section>
     </main>
     <aside id="info-panel">

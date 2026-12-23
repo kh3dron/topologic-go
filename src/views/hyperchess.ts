@@ -1,3 +1,4 @@
+import { FLAT } from '../surface/polygon';
 import { Topology } from '../topology';
 import { PIECE_SYMBOLS } from '../chess';
 import {
@@ -57,15 +58,15 @@ const disk = createDiskRenderer<ChessDraw>({
   fillCell(ctx, cell: HyperCell, _apparent, d): void {
     const piece = hyperBoard.get(cell.id);
     if (cell.id === hyperSelected) {
-      ctx.fillStyle = d.legal && d.legal.size === 0 ? '#a35c5c' : '#7a9a7a';
+      ctx.fillStyle = d.legal && d.legal.size === 0 ? FLAT.stuck : FLAT.selected;
     } else if (cell.id === d.checked) {
-      ctx.fillStyle = '#a35c5c';
+      ctx.fillStyle = FLAT.check;
     } else {
-      ctx.fillStyle = cell.light ? '#e8e8e8' : '#888';
+      ctx.fillStyle = cell.light ? FLAT.light : FLAT.dark;
     }
     ctx.fill();
-    if (d.legal && d.legal.has(cell.id)) {
-      ctx.fillStyle = piece ? 'rgba(176, 112, 112, 0.55)' : 'rgba(201, 201, 122, 0.5)';
+    if (piece && d.legal && d.legal.has(cell.id)) {
+      ctx.fillStyle = FLAT.capture;
       ctx.fill();
     }
   },
@@ -76,7 +77,7 @@ const disk = createDiskRenderer<ChessDraw>({
     if (d.legal && d.legal.has(cell.id) && !piece && apparent > 3) {
       ctx.beginPath();
       ctx.arc(px, py, apparent * 0.28, 0, 2 * Math.PI);
-      ctx.fillStyle = 'rgba(30, 30, 30, 0.55)';
+      ctx.fillStyle = FLAT.dest;
       ctx.fill();
     }
 
@@ -86,14 +87,11 @@ const disk = createDiskRenderer<ChessDraw>({
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const glyph = PIECE_SYMBOLS[piece.color][piece.type];
-      if (piece.color === 'white') {
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = Math.max(0.5, fontPx / 16);
-        ctx.strokeText(glyph, px, py);
-        ctx.fillStyle = '#fff';
-      } else {
-        ctx.fillStyle = '#000';
-      }
+      const white = piece.color === 'white';
+      ctx.strokeStyle = white ? FLAT.whiteLine : FLAT.blackLine;
+      ctx.lineWidth = Math.max(0.5, fontPx / 16);
+      ctx.strokeText(glyph, px, py);
+      ctx.fillStyle = white ? FLAT.whiteFill : FLAT.blackFill;
       ctx.fillText(glyph, px, py);
     }
   },

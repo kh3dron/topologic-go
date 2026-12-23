@@ -22,13 +22,13 @@ const PAD = 10;
 const FILL = 0.68;     // board fraction of the shorter canvas side
 const MID = Math.floor(SIZE / 2);
 
-const LIGHT = '#1b2130';
-const DARK = '#141925';
-const BG = '#0e121b';
-const HEX_COLORS = ['#e8dcc6', '#c4a27f', '#8f6a4c'];   // Glinski 3-colouring
-const HYPER_LIGHT = '#e8dcc6';
-const HYPER_DARK = '#9c7656';
-const HYPER_HORIZON = '#1b2130';                        // disk interior behind sub-pixel cells
+const LIGHT = '#35443f';
+const DARK = '#2b3835';
+const BG = '#1c2523';
+const HEX_COLORS = ['#93a095', '#5d6b65', '#2f3d39'];   // Glinski 3-colouring
+const HYPER_LIGHT = '#93a095';
+const HYPER_DARK = '#2f3d39';
+const HYPER_HORIZON = '#1c2523';  // disk interior behind sub-pixel cells
 const BOUNCE = '#d9d9d9';
 const DOOMED = '#757575';
 
