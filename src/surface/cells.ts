@@ -13,7 +13,7 @@
 
 import * as THREE from 'three';
 import { CHALK } from './chalk';
-import type { CellBoard, CellPiece, Mark, Model, Stop } from './model';
+import type { CellBoard, CellPiece, CellShape, Mark, Model, Stop } from './model';
 import { createPieceSet, standMatrix } from './pieces';
 
 const DISC = 1.4;           // disk radius on the stage
@@ -57,9 +57,30 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
   // ---- mesh: centre, inner ring, outer ring per cell ----
   const pos: number[] = [], rim: number[] = [], tone: number[] = [], loc: number[] = [], index: number[] = [];
   const first: number[] = [];
+  // A cell that is not star-shaped about its centre: a rim of constant width
+  // around a triangulated middle. rim runs 1 at the edge to 0.7 at the inset.
+  function irregular(s: CellShape, si: number, base: number, reach: number): void {
+    const n = s.ring.length, turn = Math.sign(THREE.ShapeUtils.area(s.ring.map(p => new THREE.Vector2(...p))));
+    const inset = s.ring.map((p, i) => {
+      const a = s.ring[(i + n - 1) % n], c = s.ring[(i + 1) % n];
+      const l1 = Math.hypot(p[0] - a[0], p[1] - a[1]), l2 = Math.hypot(c[0] - p[0], c[1] - p[1]);
+      const n1 = [-(p[1] - a[1]) / l1 * turn, (p[0] - a[0]) / l1 * turn], n2 = [-(c[1] - p[1]) / l2 * turn, (c[0] - p[0]) / l2 * turn];
+      const d = (0.3 * reach) / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
+      return new THREE.Vector2(p[0] + (n1[0] + n2[0]) * d, p[1] + (n1[1] + n2[1]) * d);
+    });
+    const push = (x: number, y: number, r: number) => {
+      pos.push(x * k, y * k, 1); rim.push(r); tone.push(s.tone);
+      loc.push((x - s.center[0]) / reach + si * 0.37, (y - s.center[1]) / reach + si * 0.71);
+    };
+    for (const p of s.ring) push(p[0], p[1], 1);
+    for (const p of inset) push(p.x, p.y, 0.7);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; index.push(base + i, base + j, base + n + i, base + n + i, base + j, base + n + j); }
+    for (const f of THREE.ShapeUtils.triangulateShape(inset, [])) index.push(...f.map(v => base + n + v));
+  }
   g.shapes.forEach((s, si) => {
     const base = pos.length / 3;
     first.push(base);
+    if (s.reach) { irregular(s, si, base, s.reach); return; }
     const c = centers[si];
     const push = (p: P3, r: number, a: number) => {
       pos.push(...p); rim.push(r); tone.push(s.tone); loc.push(Math.cos(a) * r + si * 0.37, Math.sin(a) * r + si * 0.71);
@@ -357,6 +378,16 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
       if (hit?.instanceId !== undefined) {
         const o = set.ownerOf(hit.object, hit.instanceId);
         if (o) return { cell: o.cell };
+      }
+      if (!hyp) {
+        const p = ray.ray.clone().applyMatrix4(group.matrixWorld.clone().invert()).intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+        if (!p) return null;
+        const x = p.x / k, y = p.z / k;
+        const cell = g.shapes.findIndex(({ ring }) => ring.reduce((odd, a, i) => {
+          const c = ring[(i + 1) % ring.length];
+          return (a[1] > y) !== (c[1] > y) && x < ((c[0] - a[0]) * (y - a[1])) / (c[1] - a[1]) + a[0] ? !odd : odd;
+        }, false));
+        return cell >= 0 ? { cell } : null;
       }
       // nearest projected cell centre, accepted within that cell's own size on screen
       const v = new THREE.Vector3(), w = new THREE.Vector3();

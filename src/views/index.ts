@@ -10,6 +10,7 @@ import { hyperGoView } from './hypergo';
 import { pentaView } from './pentachess';
 import { hexTorusView } from './hextorus';
 import { hexTorusGoView } from './hextorusgo';
+import { hatGoView, hexGoView } from './cellgo';
 import { snakeView } from './snake';
 
 export const VIEWS = new Map<string, GameView>([
@@ -21,6 +22,8 @@ export const VIEWS = new Map<string, GameView>([
   [pentaView.id, pentaView],
   [hexTorusView.id, hexTorusView],
   [hexTorusGoView.id, hexTorusGoView],
+  [hexGoView.id, hexGoView],
+  [hatGoView.id, hatGoView],
   [snakeView.id, snakeView],
 ]);
 

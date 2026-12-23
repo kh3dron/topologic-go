@@ -18,11 +18,13 @@ import { HEXT_RADIUS } from '../engine/games/hextorus';
 import { clickHyper, hyperBoard, hyperCheckedKingCell, hyperLegalDestinations, hyperSelected } from '../hyperchess';
 import { hyperGoBoard, hyperGoGameOver, hyperGoLastMove, placeHyperGoStone } from '../hypergo';
 import { clickPenta, pentaBoard, pentaCheckedKingCell, pentaLegalDestinations, pentaSelected } from '../pentachess';
+import { hatGoTable, hexGoTable } from '../cellgo';
+import type { CellGoTable } from '../cellgo';
 import { snakeBodySet, snakeFood, snakeHeadKey } from '../snake';
 import { viewFor } from '../views';
 import { clickCanonicalCell, onBoardRendered, renderBoard, updateStatus } from '../render';
 import {
-  chessPieces, goStones, hexCellIndex, hexGeometry, hexPieces, hexTorusFrame, hexTorusPieces, hyperGeometry, mapPieces, pentaGeometry,
+  chessPieces, goStones, hatGeometry, hexCellIndex, hexGeometry, hexPieces, hexTorusFrame, hexTorusPieces, hyperGeometry, mapPieces, pentaGeometry,
 } from './boards';
 import type { CellBoard, CellGeometry, CellPiece, Mark, PieceSpec, StageBoard } from './model';
 import { planSurface } from './plan';
@@ -70,7 +72,14 @@ function boardNow(): StageBoard {
   const cells = (name: string, geometry: CellGeometry, pieces: () => CellPiece[], marks: () => Map<number, Mark>, focus?: () => number | null): CellBoard =>
     ({ kind: 'cells', name, geometry, pieces, marks, focus });
   const axial = (key: string): Cell => { const [q, r] = parseHexKey(key); return [q + HEXT_RADIUS, r + HEXT_RADIUS]; };
+  const table = (title: string, geometry: CellGeometry, t: CellGoTable): CellBoard => ({
+    kind: 'cells', name: title, title, geometry,
+    pieces: () => t.state.board.flatMap((s, cell): CellPiece[] => (s ? [{ cell, type: 'stone', ink: s }] : [])),
+    marks: () => new Map(t.state.lastMove !== null ? [[t.state.lastMove, 'last']] : []),
+  });
   switch (currentGame) {
+    case 'hexgo': return table('Hexagon', hexGeometry(), hexGoTable);
+    case 'hatgo': return table('Hat monotile', hatGeometry(), hatGoTable);
     case 'hexchess': return cells('Hexagon', hexGeometry(), () => hexPieces(hexBoard), hexMarks);
     case 'hyperchess': return cells('{4,6}', hyperGeometry(), () => mapPieces(hyperBoard), () => marksFrom(
       hyperSelected, hyperSelected !== null ? hyperLegalDestinations(hyperSelected) : [], hyperCheckedKingCell(), c => hyperBoard.has(c),
@@ -122,6 +131,7 @@ function boardNow(): StageBoard {
 }
 
 function boardTitle(b: StageBoard): string {
+  if (b.kind === 'cells' && b.title) return b.title;
   return b.kind === 'quotient' ? (b.plan.shear ? 'Hex torus' : b.plan.name) : b.name === 'Hexagon' ? b.name : `${b.name} hyperbolic plane`;
 }
 
@@ -137,6 +147,8 @@ function play(at: Pick, size: number): void {
   } else if (currentGame === 'hexchess') clickHex(...allHexCells()[at.cell]);
   else if (currentGame === 'hyperchess') clickHyper(at.cell);
   else if (currentGame === 'pentachess') clickPenta(at.cell);
+  else if (currentGame === 'hexgo') { if (!hexGoTable.place(at.cell)) return; }
+  else if (currentGame === 'hatgo') { if (!hatGoTable.place(at.cell)) return; }
   else if (hyperGoGameOver || !placeHyperGoStone(at.cell)) return;
   updateStatus();
   renderBoard();

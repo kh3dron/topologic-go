@@ -8,7 +8,8 @@ export { opponentOf } from './engine/core';
 export type GameType =
   | 'chess' | 'go' | 'snake'
   | 'hexchess' | 'hextorus' | 'hextorusgo'
-  | 'hyperchess' | 'hypergo' | 'pentachess';
+  | 'hyperchess' | 'hypergo' | 'pentachess'
+  | 'hexgo' | 'hatgo';
 
 export let currentGame: GameType = 'chess';
 export let currentTopology: Topology = TOPOLOGY_MAP.get('classic')!;

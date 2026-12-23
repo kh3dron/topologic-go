@@ -37,7 +37,8 @@ export interface QuotientBoard {
   mover?: MoverSpec;
 }
 
-export interface CellShape { center: [number, number]; ring: [number, number][]; tone: 0 | 1 | 2; }
+export interface CellShape { center: [number, number]; reach?: number;   // reach: centre to nearest edge, for cells that are not regular
+  ring: [number, number][]; tone: 0 | 1 | 2; }
 export interface CellGeometry {
   hyperbolic: boolean;      // points are in the Poincare disk; else flat (x right, y toward white)
   shapes: CellShape[];
@@ -48,6 +49,8 @@ export interface CellPiece { cell: number; type: StandType; ink: Ink; }
 export interface CellBoard {
   kind: 'cells';
   name: string;
+  title?: string;
+  about?: string;                               // caption for the flat view
   geometry: CellGeometry;
   pieces(): CellPiece[];
   marks?(): Map<number, Mark>;

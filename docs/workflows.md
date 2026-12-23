@@ -10,6 +10,7 @@ npm run dev -- --port 5199 --strictPort   # then drive with Playwright (below)
 
 - `scripts/census.ts` prints MOVE-0 / singular cells / verdict for every (game, topology) — the fastest signal that engine or registry changes are sane
 - `scripts/cover.ts` checks the tiling-to-surface animation for every topology: run it after any change to `src/surface/{plan,cover,embed}.ts`
+- `scripts/hat.ts` checks the hat board on exact kites: 8 per tile, no overlap, no hole. `--write [--radius=<n>]` regenerates it; a new patch renumbers tiles and invalidates saved and online `hatgo` games
 - `scripts/smoke-online.mjs` — end-to-end backend smoke (needs SUPABASE_URL / ANON_KEY / SERVICE_ROLE_KEY env; creates and cleans up throwaway users)
 - `scripts/smoke-ui.mjs` — headless-Chromium UI smoke over the built `dist/` (landing picker, one chess move, one Go stone, about census). Needs `npm run build` first plus `npm i --no-save playwright && npx playwright install chromium`. CI (`.github/workflows/ci.yml`) runs typecheck + census + build + this smoke on every PR and push to `main`
 
@@ -73,8 +74,8 @@ Backend (skip both for `soloOnly` games - they never route to the lobby):
   on conflict (id) do nothing;
   ```
 
-  Apply with `npx supabase db push` (see `supabase/README.md`; on IPv4-only networks use `--db-url` with the session pooler `postgres.<ref>@aws-1-<region>.pooler.supabase.com:5432`, password from `.env`). Symptom if skipped: create-game fails with `violates foreign key constraint "games_variant_fkey"` - this is exactly how hyperchess shipped broken
-- Redeploy the Edge Functions so their bundled copy of `src/engine` includes the new module: `npx supabase functions deploy create-game join-game submit-move cancel-game`. Symptom if skipped: create-game rejects the variant as unknown
+  Apply on huey with `./scripts/apply-migrations.sh` from `selfhost/`. Symptom if skipped: create-game fails with `violates foreign key constraint "games_variant_fkey"` - this is exactly how hyperchess shipped broken
+- Update the Edge Functions' copy of `src/engine`: `git pull` in huey's checkout, then `docker compose restart functions` from `selfhost/`. Symptom if skipped: create-game rejects the variant as unknown
 
 Verify:
 

@@ -696,6 +696,8 @@ button:active,
 .hex-echo { opacity: 0.62; }
 
 .hex-goban { fill: #2b3835; stroke: #a9b3a8; }
+.hex-goban.hat-0 { fill: #5d6b65; }
+.hex-goban.hat-1 { fill: #33433f; }
 .hexcell:hover .hex-goban { stroke: #fff; stroke-width: 2; }
 
 .hexgo-stone { pointer-events: none; }

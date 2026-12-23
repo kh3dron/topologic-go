@@ -10,12 +10,13 @@
 // project(), so new topologies animate for free.
 
 import { seamColor, seamColoring, Topology, tileOrientation } from './topology';
+import { hatBoard } from './cellshapes';
 import { allHexCells, hexColorIndex } from './engine/games/hexchess';
 import { HYPER_BASE_BOUNDARY, HYPER_INRADIUS, hyperCells, mobApply } from './engine/games/hyperchess';
 import { PENTA_BASE_BOUNDARY, PENTA_INRADIUS, pentaCells } from './engine/games/pentachess';
 
 // Static preview drawings for non-topology boards; undefined = #TODO placeholder.
-export type StaticPreview = 'hex' | 'hyper' | 'penta' | 'hextorus';
+export type StaticPreview = 'hex' | 'hyper' | 'penta' | 'hextorus' | 'hat';
 
 const SIZE = 8;
 const PAD = 10;
@@ -292,6 +293,7 @@ export function createPreview(canvas: HTMLCanvasElement): Preview {
     else if (staticBoard === 'hyper') drawDiskBoard(hyperCells(), HYPER_BASE_BOUNDARY, HYPER_INRADIUS);
     else if (staticBoard === 'penta') drawDiskBoard(pentaCells(), PENTA_BASE_BOUNDARY, PENTA_INRADIUS);
     else if (staticBoard === 'hextorus') drawHexTorusBoard();
+    else if (staticBoard === 'hat') drawHatBoard();
     else drawTodo();
   }
 
@@ -469,6 +471,26 @@ export function createPreview(canvas: HTMLCanvasElement): Preview {
       }
     }
     ctx.globalAlpha = 1;
+  }
+
+  function drawHatBoard(): void {
+    if (cw === 0) resize();
+    if (cw === 0) return;
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, cw, ch);
+    const pts = hatBoard.cells.flatMap(c => c.ring), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const s = Math.min((cw - 2 * pad()) / (x1 - x0), (ch - 2 * pad()) / (y1 - y0));
+    ctx.strokeStyle = BG;
+    ctx.lineWidth = 1;
+    for (const c of hatBoard.cells) {
+      ctx.beginPath();
+      for (const [x, y] of c.ring) ctx.lineTo(cw / 2 + (x - (x0 + x1) / 2) * s, ch / 2 + (y - (y0 + y1) / 2) * s);
+      ctx.closePath();
+      ctx.fillStyle = HEX_COLORS[c.tone];
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 
   // Placeholder for boards whose preview drawing does not exist yet.

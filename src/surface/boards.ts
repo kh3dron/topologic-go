@@ -6,7 +6,7 @@ import type { GameType } from '../state';
 import { createInitialChessBoard } from '../engine/games/chess';
 import type { ChessBoard, PieceType } from '../engine/games/chess';
 import type { GoBoard } from '../engine/games/go';
-import { allHexCells, hexColorIndex, hexKey, hexLegalDestinations, initialHexState, parseHexKey, ROOK_DIRS } from '../engine/games/hexchess';
+import { allHexCells, hexKey, hexLegalDestinations, initialHexState, parseHexKey, ROOK_DIRS } from '../engine/games/hexchess';
 import type { HexBoard } from '../engine/games/hexchess';
 import { HEXT_N, HEXT_RADIUS, initialHexTorusState } from '../engine/games/hextorus';
 import {
@@ -16,6 +16,8 @@ import type { C, HyperBoard, Mob } from '../engine/games/hyperchess';
 import {
   initialPentaState, PENTA_BASE_BOUNDARY, PENTA_INRADIUS, pentaCells, pentaLegalDestinations,
 } from '../engine/games/pentachess';
+import { hatBoard, hexBoardShape } from '../cellshapes';
+import type { FlatBoard } from '../cellshapes';
 import type { Ink } from './chalk';
 import type { CellBoard, CellGeometry, CellPiece, MoverSpec, PieceSpec, QuotientBoard, StageBoard } from './model';
 import { planSurface } from './plan';
@@ -123,16 +125,9 @@ function once<T>(key: string, make: () => T): T {
 export const hexCellIndex = (): Map<string, number> =>
   once('hexIndex', () => new Map(allHexCells().map(([q, r], i) => [hexKey(q, r), i])));
 
-export const hexGeometry = (): CellGeometry => once('hex', () => ({
-  hyperbolic: false,
-  cell: Math.sqrt(3),
-  shapes: allHexCells().map(([q, r]) => {
-    const x = 1.5 * q, y = Math.sqrt(3) * (r + q / 2);
-    return {
-      center: [x, y], tone: hexColorIndex(q, r) as 0 | 1 | 2,
-      ring: Array.from({ length: 6 }, (_, i) => [x + Math.cos((i * Math.PI) / 3), y + Math.sin((i * Math.PI) / 3)] as [number, number]),
-    };
-  }),
+export const hexGeometry = (): CellGeometry => once('hex', () => ({ hyperbolic: false, cell: 2 * hexBoardShape.reach, shapes: hexBoardShape.cells }));
+export const hatGeometry = (): CellGeometry => once('hat', () => ({
+  hyperbolic: false, cell: 2 * hatBoard.reach, shapes: hatBoard.cells.map(c => ({ ...c, reach: hatBoard.reach })),
 }));
 
 function tilingGeometry(cells: readonly { transform: Mob; center: C; light: boolean }[], boundary: readonly C[], inradius: number): CellGeometry {
@@ -160,6 +155,18 @@ export function hexPieces(board: HexBoard): CellPiece[] {
 function middle(cells: readonly { id: number; center: C }[], board: Map<number, unknown>): number {
   const free = cells.filter(c => !board.has(c.id));
   return free.reduce((a, c) => (Math.hypot(c.center.re, c.center.im) < Math.hypot(a.center.re, a.center.im) ? c : a)).id;
+}
+
+export const HAT_ABOUT = 'One tile, repeated without a repeating pattern: slide the whole tiling any distance and it never matches itself. The pale tiles are mirror images.';
+
+// A made-up middlegame: black mostly on one side, white on the other.
+function goScatter(board: FlatBoard, name: string, geometry: CellGeometry, about?: string): CellBoard {
+  const stones = board.cells.flatMap((c, cell): CellPiece[] => {
+    const h = Math.abs(Math.sin(c.center[0] * 12.9898 + c.center[1] * 78.233) * 43758.5453) % 1;
+    const side = c.center[0] + 1.6 * Math.sin(c.center[1] * 0.55);
+    return h < 0.42 ? [{ cell, type: 'stone', ink: (side > 0) !== (h < 0.05) ? 'black' : 'white' }] : [];
+  });
+  return { kind: 'cells', name, title: name, about, geometry, pieces: () => stones };
 }
 
 const TOUR: PieceType[] = ['rook', 'bishop', 'knight', 'queen'];
@@ -220,5 +227,7 @@ export function catalogBoard(game: GameType, topo: Topology | null): StageBoard 
   if (topo) return squareBoard(topo, game);
   if (game === 'hextorus' || game === 'hextorusgo') return hexTorus(game);
   if (game === 'hexchess') return hexagon();
+  if (game === 'hexgo') return goScatter(hexBoardShape, 'Hexagon', hexGeometry());
+  if (game === 'hatgo') return goScatter(hatBoard, 'Hat monotile', hatGeometry(), HAT_ABOUT);
   return hyperbolic(game);
 }

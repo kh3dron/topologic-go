@@ -23,6 +23,8 @@ export const CHALK = {
 // board is painted, so when two edges meet correctly the halves complete each
 // other on the surface.
 export const PAIR_COLORS = [CHALK.yellow, CHALK.pink, CHALK.green, CHALK.blue];
+
+
 // The flat canvas boards; the CSS boards use the same values through tokens.
 export const FLAT = {
   light: '#93a095', dark: '#2f3d39', void: '#1c2523', line: 'rgba(241, 236, 221, 0.35)',

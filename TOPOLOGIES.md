@@ -46,7 +46,13 @@ Not every board on the site is a quotient of the Euclidean plane. These live out
 
 - Pentagonal chess (`pentachess`) — chess on a 3524-cell patch of the {5,4} tiling (pentagons, four per vertex), completing the variant Hawksley's Part 2 sketches only conceptually. A pentagon has no opposite edge — the feature opposite an edge is a corner and vice versa — so the geodesic through a cell alternates edge and vertex crossings: rooks ride it starting across an edge, bishops cross vertices only (the across-a-vertex cell is unique at a degree-4 vertex) and keep their colour ({5,4} does checkerboard — every adjacency cycle is a 4-cycle, contra the old note here), knights take the article's verbatim 10 jumps (edge, then one of the two far edges), pawns carry their next crossing as a heading. Back ranks bend: no geodesic runs perpendicular to the spine through a spine cell, so each rank follows the two most-sideways rays, curling away from the enemy
 
+- Monotile Go (`hatgo`) — Go on a 175-tile patch of the hat tiling, the aperiodic monotile of Smith, Myers, Kaplan and Goodman-Strauss (2023, [arXiv:2303.10798](https://arxiv.org/abs/2303.10798)). Stones sit on tiles, liberties are shared edges, rules untouched, komi 6.5 provisional. 19 of the 175 tiles are mirror images. Away from the rim a tile has 4, 5 or 6 neighbours. The patch is centred on a mirrored tile, with rim tiles of fewer than 3 neighbours removed
+
+- Hexagonal Go (`hexgo`) — Go on Gliński's 91-cell hexagon: 6 neighbours inside, 4 on sides, 3 in corners. Komi 6.5 provisional
+
 Further ideas in this family: spherical chess from Hawksley's Part 1.
+
+OPEN: chess on the hat. A rook needs "straight on" from every tile, and a 13-sided tile has no opposite edge. Candidates: (a) follow a straight line in the plane and enter each tile it crosses; (b) use the lattice the hat is cut from, moving along its kite or hexagon rows; (c) redefine pieces by graph distance. (a) keeps rook lines straight but makes rays from one tile depend on the exact start point.
 
 ## Census
 

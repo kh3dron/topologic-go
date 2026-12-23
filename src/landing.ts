@@ -5,6 +5,7 @@ import { GAMES, usesTopology } from './engine';
 import { variantHref, variantSearch, PlayMode } from './routes';
 import { createPreview } from './preview';
 import { planSurface } from './surface/plan';
+import { HAT_RING } from './cellshapes';
 import { polygonSvg } from './surface/polygon';
 import type { Stage, StageBoard, View } from './surface/stage';
 import { mountVersionBadge } from './version';
@@ -30,7 +31,7 @@ interface Entry {
   spec: string[];
   search: string;
   notation: string;        // what the board is, in symbols
-  preview?: 'hex' | 'hyper' | 'penta' | 'hextorus'; // static preview drawing; undefined = #TODO placeholder
+  preview?: 'hex' | 'hyper' | 'penta' | 'hextorus' | 'hat'; // static preview drawing; undefined = #TODO placeholder
 }
 
 const topoGames: GameOption[] = [...GAMES.values()]
@@ -298,6 +299,7 @@ function glyph(e: Entry, arrows: boolean): string {
   if (e.preview === 'hextorus') return polygonSvg(planSurface(TOPOLOGIES.find(t => t.id === 'torus')!), arrows).replace('class="polygon"', 'class="polygon sheared"');
   const open = '<svg class="polygon" viewBox="0 0 100 100" fill="none" stroke="#f1ecdd" stroke-width="4" stroke-linejoin="round" aria-hidden="true">';
   if (e.preview === 'hex') return `${open}<path d="M${ngon(6, 40, 0)}Z"/></svg>`;
+  if (e.preview === 'hat') return `${open}<path d="M${HAT_RING.map(([x, y]) => `${(15 + (x + 1.5) * 11.5).toFixed(1)} ${(26 + (y + 1.8) * 11.5).toFixed(1)}`).join('L')}Z"/></svg>`;
   return `${open}<circle cx="50" cy="50" r="40"/><path d="M${ngon(e.preview === 'penta' ? 5 : 4, 20, e.preview === 'penta' ? -Math.PI / 2 : Math.PI / 4)}Z"/></svg>`;
 }
 
@@ -320,6 +322,7 @@ function viewText(v: View, board: StageBoard | null): string {
     if (v === 'poincare') return 'The whole hyperbolic plane drawn in a disk. All cells are the same size; the rim is infinitely far away.';
     if (v === 'klein') return 'The same board projected from a different point. Straight lines now look straight, and angles are wrong instead.';
     if (v === 'hyperboloid') return 'The sheet both disks are pictures of. Its edge is only where the drawing stops.';
+    if (board.about) return board.about;
     return 'No edges are glued. The rim is a wall, so there is no tiling to unroll and nothing to fold.';
   }
   const kinds = Object.values(board.plan.edges).map(e => e.kind);
