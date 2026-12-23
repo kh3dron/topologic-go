@@ -10,7 +10,7 @@ npm run dev -- --port 5199 --strictPort   # then drive with Playwright (below)
 
 - `scripts/census.ts` prints MOVE-0 / singular cells / verdict for every (game, topology) — the fastest signal that engine or registry changes are sane
 - `scripts/cover.ts` checks the tiling-to-surface animation for every topology: run it after any change to `src/surface/{plan,cover,embed}.ts`
-- `scripts/hat.ts` checks the hat board on exact kites: 8 per tile, no overlap, no hole. `--write [--radius=<n>]` regenerates it; a new patch renumbers tiles and invalidates saved and online `hatgo` games
+- `scripts/hat.ts` checks the hat board on exact kites: 8 per tile, no overlap, no hole. `--write [--radius=<n>]` regenerates it; a new patch renumbers tiles and invalidates saved and online `hatgo` and `hatchess` games
 - `scripts/smoke-online.mjs` — end-to-end backend smoke (needs SUPABASE_URL / ANON_KEY / SERVICE_ROLE_KEY env; creates and cleans up throwaway users)
 - `scripts/smoke-ui.mjs` — headless-Chromium UI smoke over the built `dist/` (landing picker, one chess move, one Go stone, about census). Needs `npm run build` first plus `npm i --no-save playwright && npx playwright install chromium`. CI (`.github/workflows/ci.yml`) runs typecheck + census + build + this smoke on every PR and push to `main`
 

@@ -340,6 +340,13 @@ services:
         "log_min_messages=fatal"
       ]
 
+networks:
+  default:
+    # Internet-facing (supabase-cloudflared): huey's firewall confines dmz-*
+    # bridges to the internet and their own network (tealgardens.com huey/ufw, T-471).
+    driver_opts:
+      com.docker.network.bridge.name: dmz-topo
+
 volumes:
   db-config:
   deno-cache:

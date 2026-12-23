@@ -16,8 +16,9 @@ import type { C, HyperBoard, Mob } from '../engine/games/hyperchess';
 import {
   initialPentaState, PENTA_BASE_BOUNDARY, PENTA_INRADIUS, pentaCells, pentaLegalDestinations,
 } from '../engine/games/pentachess';
-import { hatBoard, hexBoardShape } from '../cellshapes';
+import { hatBoard, hatChessShape, hexBoardShape } from '../cellshapes';
 import type { FlatBoard } from '../cellshapes';
+import { hatLegalDestinations, initialHatState } from '../engine/games/hatchess';
 import type { Ink } from './chalk';
 import type { CellBoard, CellGeometry, CellPiece, MoverSpec, PieceSpec, QuotientBoard, StageBoard } from './model';
 import { planSurface } from './plan';
@@ -126,9 +127,9 @@ export const hexCellIndex = (): Map<string, number> =>
   once('hexIndex', () => new Map(allHexCells().map(([q, r], i) => [hexKey(q, r), i])));
 
 export const hexGeometry = (): CellGeometry => once('hex', () => ({ hyperbolic: false, cell: 2 * hexBoardShape.reach, shapes: hexBoardShape.cells }));
-export const hatGeometry = (): CellGeometry => once('hat', () => ({
-  hyperbolic: false, cell: 2 * hatBoard.reach, shapes: hatBoard.cells.map(c => ({ ...c, reach: hatBoard.reach })),
-}));
+const flat = ({ cells, reach }: FlatBoard): CellGeometry => ({ hyperbolic: false, cell: 2 * reach, shapes: cells.map(c => ({ ...c, reach })) });
+export const hatGeometry = (): CellGeometry => once('hat', () => flat(hatBoard));
+export const hatChessGeometry = (): CellGeometry => once('hatchess', () => flat(hatChessShape));
 
 function tilingGeometry(cells: readonly { transform: Mob; center: C; light: boolean }[], boundary: readonly C[], inradius: number): CellGeometry {
   return {
@@ -187,6 +188,21 @@ function hexagon(): CellBoard {
   };
 }
 
+function hatChess(): CellBoard {
+  const state = initialHatState(), { cells } = hatChessShape;
+  const far = (c: number): number => Math.hypot(...cells[c].center);
+  return {
+    kind: 'cells', name: 'Hat monotile', title: 'Hat monotile', about: HAT_ABOUT, geometry: hatChessGeometry(), pieces: () => mapPieces(state.board),
+    demo: {
+      types: TOUR, start: cells.map((_, c) => c).filter(c => !state.board.has(c)).reduce((a, c) => (far(c) < far(a) ? c : a)),
+      dests(type, from) {
+        const board = new Map(state.board).set(from, { type: type as PieceType, color: 'white' });
+        return [...hatLegalDestinations({ ...state, board }, from)].filter(c => !state.board.has(c));
+      },
+    },
+  };
+}
+
 function hyperbolic(game: GameType): CellBoard {
   if (game === 'pentachess') {
     const state = initialPentaState();
@@ -228,6 +244,7 @@ export function catalogBoard(game: GameType, topo: Topology | null): StageBoard 
   if (game === 'hextorus' || game === 'hextorusgo') return hexTorus(game);
   if (game === 'hexchess') return hexagon();
   if (game === 'hexgo') return goScatter(hexBoardShape, 'Hexagon', hexGeometry());
+  if (game === 'hatchess') return hatChess();
   if (game === 'hatgo') return goScatter(hatBoard, 'Hat monotile', hatGeometry(), HAT_ABOUT);
   return hyperbolic(game);
 }

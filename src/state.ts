@@ -9,7 +9,7 @@ export type GameType =
   | 'chess' | 'go' | 'snake'
   | 'hexchess' | 'hextorus' | 'hextorusgo'
   | 'hyperchess' | 'hypergo' | 'pentachess'
-  | 'hexgo' | 'hatgo';
+  | 'hexgo' | 'hatchess' | 'hatgo';
 
 export let currentGame: GameType = 'chess';
 export let currentTopology: Topology = TOPOLOGY_MAP.get('classic')!;

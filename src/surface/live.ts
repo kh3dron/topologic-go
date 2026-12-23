@@ -20,11 +20,12 @@ import { hyperGoBoard, hyperGoGameOver, hyperGoLastMove, placeHyperGoStone } fro
 import { clickPenta, pentaBoard, pentaCheckedKingCell, pentaLegalDestinations, pentaSelected } from '../pentachess';
 import { hatGoTable, hexGoTable } from '../cellgo';
 import type { CellGoTable } from '../cellgo';
+import { clickHat, hatChecked, hatDestinations, hatSelected, hatState } from '../hatchess';
 import { snakeBodySet, snakeFood, snakeHeadKey } from '../snake';
 import { viewFor } from '../views';
 import { clickCanonicalCell, onBoardRendered, renderBoard, updateStatus } from '../render';
 import {
-  chessPieces, goStones, hatGeometry, hexCellIndex, hexGeometry, hexPieces, hexTorusFrame, hexTorusPieces, hyperGeometry, mapPieces, pentaGeometry,
+  chessPieces, goStones, hatChessGeometry, hatGeometry, hexCellIndex, hexGeometry, hexPieces, hexTorusFrame, hexTorusPieces, hyperGeometry, mapPieces, pentaGeometry,
 } from './boards';
 import type { CellBoard, CellGeometry, CellPiece, Mark, PieceSpec, StageBoard } from './model';
 import { planSurface } from './plan';
@@ -79,6 +80,11 @@ function boardNow(): StageBoard {
   });
   switch (currentGame) {
     case 'hexgo': return table('Hexagon', hexGeometry(), hexGoTable);
+    case 'hatchess': return {
+      ...cells('Hat monotile', hatChessGeometry(), () => mapPieces(hatState().board),
+        () => marksFrom(hatSelected, hatDestinations(), hatChecked(), c => hatState().board.has(c))),
+      title: 'Hat monotile',
+    };
     case 'hatgo': return table('Hat monotile', hatGeometry(), hatGoTable);
     case 'hexchess': return cells('Hexagon', hexGeometry(), () => hexPieces(hexBoard), hexMarks);
     case 'hyperchess': return cells('{4,6}', hyperGeometry(), () => mapPieces(hyperBoard), () => marksFrom(
@@ -148,6 +154,7 @@ function play(at: Pick, size: number): void {
   else if (currentGame === 'hyperchess') clickHyper(at.cell);
   else if (currentGame === 'pentachess') clickPenta(at.cell);
   else if (currentGame === 'hexgo') { if (!hexGoTable.place(at.cell)) return; }
+  else if (currentGame === 'hatchess') clickHat(at.cell);
   else if (currentGame === 'hatgo') { if (!hatGoTable.place(at.cell)) return; }
   else if (hyperGoGameOver || !placeHyperGoStone(at.cell)) return;
   updateStatus();

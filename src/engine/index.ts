@@ -13,6 +13,7 @@ import { pentaModule } from './games/pentachess.ts';
 import { hexTorusModule } from './games/hextorus.ts';
 import { hexTorusGoModule } from './games/hextorusgo.ts';
 import { hexGoModule } from './games/hexgo.ts';
+import { hatChessModule } from './games/hatchess.ts';
 import { hatGoModule } from './games/hatgo.ts';
 import { snakeModule } from './games/snake.ts';
 
@@ -28,6 +29,7 @@ export const GAMES = new Map<string, AnyGameModule>([
   [hexTorusModule.id, hexTorusModule],
   [hexTorusGoModule.id, hexTorusGoModule],
   [hexGoModule.id, hexGoModule],
+  [hatChessModule.id, hatChessModule],
   [hatGoModule.id, hatGoModule],
   [snakeModule.id, snakeModule],
 ]);
@@ -42,5 +44,5 @@ export function usesTopology(gameId: string): boolean {
   return GAMES.get(gameId)?.boardFamily === TOPOLOGY_FAMILY;
 }
 
-export { chessModule, goModule, hexModule, hyperModule, hyperGoModule, pentaModule, hexTorusModule, hexTorusGoModule, hexGoModule, hatGoModule, snakeModule };
+export { chessModule, goModule, hexModule, hyperModule, hyperGoModule, pentaModule, hexTorusModule, hexTorusGoModule, hexGoModule, hatChessModule, hatGoModule, snakeModule };
 export * from './core.ts';

@@ -4,14 +4,7 @@ Design doc for putting topologic-go on `games.kh3dron.net` with user accounts an
 online games, using **server-authoritative move validation**. Scoped to a low-traffic
 hobby deployment.
 
-> **STATUS 2026-07-28: the backend moved off hosted Supabase.** The free tier
-> pauses after ~7 idle days, so the identical service set (Postgres, GoTrue,
-> PostgREST, Realtime, edge-runtime, Kong) now runs in Docker on `lawrence`
-> behind Caddy at `https://games-api.kh3dron.net` — see `selfhost/README.md`.
-> Everything below (schema, RLS, Edge Functions, Realtime flow, shared engine)
-> is unchanged and still authoritative; only "managed service at *.supabase.co"
-> reads as "containers on lawrence". The frontend still uses supabase-js with
-> the same two env vars.
+> **STATUS:** the frontend is on GitHub Pages at `https://games.kh3dron.net`. The backend is self-hosted Supabase in Docker on `huey` at `https://games-api.kh3dron.net`, through a Cloudflare tunnel. Operations: `selfhost/README.md`. DNS is at Cloudflare. This file is the original design; the schema, RLS, functions and Realtime flow below are current, the hosting and cost notes are history.
 
 ## Principles
 
@@ -24,7 +17,7 @@ hobby deployment.
 ## Architecture
 
 ```
-  kh3dron.net              games.kh3dron.net                    *.supabase.co
+  kh3dron.net              games.kh3dron.net                    games-api.kh3dron.net
   ┌──────────────┐        ┌──────────────────┐                ┌────────────────────────┐
   │ personal site │        │ topologic-go SPA │  read (WSS)    │ Supabase               │
   │ GitHub Pages  │        │ static build     │ ◄───────────── │  Postgres + Realtime   │
@@ -60,7 +53,7 @@ Cost: $0 to start (Pages free + Supabase free tier: 500 MB Postgres, ~50k MAU au
 
 ## DNS (Route 53)
 
-The `kh3dron.net` hosted zone lives in Route 53. Leave the apex records alone (personal site).
+The `kh3dron.net` zone was in Route 53 at design time and is at Cloudflare now. Leave the apex records alone (personal site).
 Add one record for the subdomain:
 
 - Frontend on GitHub Pages (DONE — record live, custom domain bound):
@@ -76,9 +69,6 @@ Add one record for the subdomain:
   GitHub provisions TLS automatically.
 - Vercel: `CNAME games.kh3dron.net → cname.vercel-dns.com`.
 - Cloudflare Pages: add the custom domain in the CF Pages dashboard; it manages the record.
-
-`games.kh3dron.net` is a subdomain, so a plain CNAME is valid (apex-CNAME restriction does not
-apply). Supabase (`<project-ref>.supabase.co`) needs no DNS entry; the SPA calls it directly.
 
 ## The refactor this requires: a shared, pure engine core
 

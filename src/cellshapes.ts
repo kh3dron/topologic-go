@@ -1,6 +1,7 @@
 // Outlines of the flat cell boards, shared by the 2D boards, the 3D stage and
 // the catalog. x right, y toward the bottom player.
 
+import { HAT_CHESS_TILES } from './engine/games/hatchess';
 import { HAT_CELLS, HAT_OUTLINE, hatPoint } from './engine/games/hatpatch';
 import { allHexCells, hexColorIndex } from './engine/games/hexchess';
 
@@ -23,6 +24,8 @@ export const hatBoard: FlatBoard = {
     tone: h[3] ? 0 : h[2] % 2 ? 1 : 2,
   })),
 };
+
+export const hatChessShape: FlatBoard = { reach: HAT_REACH, cells: HAT_CHESS_TILES.map(t => hatBoard.cells[t]) };
 
 export const hexBoardShape: FlatBoard = {
   reach: Math.sqrt(3) / 2,

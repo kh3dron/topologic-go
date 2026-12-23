@@ -1,7 +1,6 @@
 # Cloudflare Tunnel config for the self-hosted Supabase stack.
 #
-# Replaces the Caddy + router-port-forward front (Xfinity refuses inbound 443,
-# so no port-forward path works). cloudflared makes an OUTBOUND connection to
+# cloudflared makes an OUTBOUND connection to
 # Cloudflare's edge; Cloudflare terminates public TLS for games-api.kh3dron.net
 # and forwards requests down the tunnel to kong. No inbound ports, no ACME.
 #
@@ -15,8 +14,7 @@ credentials-file: /etc/cloudflared/creds.json
 no-autoupdate: true
 
 # Only the four public Supabase API prefixes reach kong; everything else
-# (Studio lives at kong's catch-all "/") is 404'd at the edge. This mirrors the
-# old Caddy allow-list (selfhost/Caddyfile) exactly.
+# (Studio lives at kong's catch-all "/") is 404'd at the edge.
 ingress:
   - hostname: games-api.kh3dron.net
     path: ^/(auth|rest|realtime|functions)/v1(/.*)?$

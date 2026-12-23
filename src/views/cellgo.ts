@@ -4,22 +4,14 @@ import type { CellGoTable } from '../cellgo';
 import { hatGoTable, hexGoTable } from '../cellgo';
 import type { FlatBoard } from '../cellshapes';
 import { hatBoard, hexBoardShape } from '../cellshapes';
+import { frame, svgEl } from './cellsvg';
 import { HAT_CELLS } from '../engine/games/hatpatch';
 import { Extent, GameView, InfoPanel, RenderDeps, capitalize } from './kit';
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function el(name: string, attrs: Record<string, string | number>): SVGElement {
-  const e = document.createElementNS(SVG_NS, name);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, typeof v === 'number' ? v.toFixed(2) : v);
-  return e;
-}
 
 interface Spec { id: string; name: string; shortName: string; cellBase: number; table: CellGoTable; board: FlatBoard; info: InfoPanel; kind: string; }
 
 function cellGoView({ table, board, info, kind, ...rest }: Spec): GameView {
-  const xs = board.cells.flatMap(c => c.ring.map(p => p[0])), ys = board.cells.flatMap(c => c.ring.map(p => p[1]));
-  const minX = Math.min(...xs), minY = Math.min(...ys), spanX = Math.max(...xs) - minX, spanY = Math.max(...ys) - minY;
+  const place = frame(board);
 
   return {
     ...rest,
@@ -43,21 +35,19 @@ function cellGoView({ table, board, info, kind, ...rest }: Spec): GameView {
 
     // `u` is pixels per board unit
     renderCustom(boardEl: HTMLElement, u: number, deps: RenderDeps): Extent {
-      const pad = 4, w = Math.ceil(spanX * u) + pad * 2, h = Math.ceil(spanY * u) + pad * 2;
-      const at = (p: readonly [number, number]): [number, number] => [(p[0] - minX) * u + pad, (p[1] - minY) * u + pad];
-      const svg = el('svg', { width: String(w), height: String(h), viewBox: `0 0 ${w} ${h}`, class: 'hex-svg' });
+      const { svg, at, extent, points } = place(boardEl, u);
       const { state } = table, r = board.reach * u;
       board.cells.forEach((c, cell) => {
-        const g = el('g', { class: 'hexcell', 'data-cell': String(cell) });
-        g.appendChild(el('polygon', {
-          points: c.ring.map(p => at(p).map(v => v.toFixed(2)).join()).join(' '), class: `hex hex-goban ${kind}-${c.tone}`,
+        const g = svgEl('g', { class: 'hexcell', 'data-cell': String(cell) });
+        g.appendChild(svgEl('polygon', {
+          points: points(c), class: `hex hex-goban ${kind}-${c.tone}`,
         }));
         const [cx, cy] = at(c.center), stone = state.board[cell];
         if (stone) {
-          g.appendChild(el('circle', { cx, cy, r: r * 0.76, class: `hexgo-stone ${stone}` }));
-          if (state.lastMove === cell) g.appendChild(el('circle', { cx, cy, r: r * 0.34, class: `hexgo-last ${stone}` }));
+          g.appendChild(svgEl('circle', { cx, cy, r: r * 0.76, class: `hexgo-stone ${stone}` }));
+          if (state.lastMove === cell) g.appendChild(svgEl('circle', { cx, cy, r: r * 0.34, class: `hexgo-last ${stone}` }));
         } else if (table.mayPlay(cell)) {
-          g.appendChild(el('circle', { cx, cy, r: r * 0.76, class: `hexgo-ghost ${state.turn}` }));
+          g.appendChild(svgEl('circle', { cx, cy, r: r * 0.76, class: `hexgo-ghost ${state.turn}` }));
         }
         g.addEventListener('click', () => {
           if (!table.place(cell)) return;
@@ -66,11 +56,7 @@ function cellGoView({ table, board, info, kind, ...rest }: Spec): GameView {
         });
         svg.appendChild(g);
       });
-      boardEl.style.display = 'block';
-      boardEl.style.width = `${w}px`;
-      boardEl.style.height = `${h}px`;
-      boardEl.appendChild(svg);
-      return { w, h };
+      return extent;
     },
   };
 }

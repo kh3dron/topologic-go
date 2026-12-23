@@ -55,7 +55,7 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
   const cellSize = g.cell * k;
 
   // ---- mesh: centre, inner ring, outer ring per cell ----
-  const pos: number[] = [], rim: number[] = [], tone: number[] = [], loc: number[] = [], index: number[] = [];
+  const pos: number[] = [], rim: number[] = [], tone: number[] = [], loc: number[] = [], core: number[] = [], index: number[] = [];
   const first: number[] = [];
   // A cell that is not star-shaped about its centre: a rim of constant width
   // around a triangulated middle. rim runs 1 at the edge to 0.7 at the inset.
@@ -71,6 +71,7 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
     const push = (x: number, y: number, r: number) => {
       pos.push(x * k, y * k, 1); rim.push(r); tone.push(s.tone);
       loc.push((x - s.center[0]) / reach + si * 0.37, (y - s.center[1]) / reach + si * 0.71);
+      core.push((x - s.center[0]) / reach, (y - s.center[1]) / reach);
     };
     for (const p of s.ring) push(p[0], p[1], 1);
     for (const p of inset) push(p.x, p.y, 0.7);
@@ -83,7 +84,7 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
     if (s.reach) { irregular(s, si, base, s.reach); return; }
     const c = centers[si];
     const push = (p: P3, r: number, a: number) => {
-      pos.push(...p); rim.push(r); tone.push(s.tone); loc.push(Math.cos(a) * r + si * 0.37, Math.sin(a) * r + si * 0.71);
+      pos.push(...p); rim.push(r); tone.push(s.tone); loc.push(Math.cos(a) * r + si * 0.37, Math.sin(a) * r + si * 0.71); core.push(r, 0);
     };
     push(c, 0, 0);
     const corners = s.ring.map(p => lift(hyp, [p[0] * k, p[1] * k]));
@@ -111,6 +112,7 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
   geom.setAttribute('aRim', new THREE.Float32BufferAttribute(rim, 1));
   geom.setAttribute('aTone', new THREE.Float32BufferAttribute(tone, 1));
   geom.setAttribute('aLoc', new THREE.Float32BufferAttribute(loc, 2));
+  geom.setAttribute('aCore', new THREE.Float32BufferAttribute(core, 2));   // length: 0 at the centre, 1 at the nearest edge
   const mark = new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1);
   geom.setAttribute('aMark', mark);
   geom.setIndex(index);
@@ -124,10 +126,10 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
     defines: hyp ? { HYPERBOLIC: 1 } : {},
     vertexShader: /* glsl */`
       uniform mat3 uBoost; uniform float uD, uH, uK;
-      attribute float aRim, aTone, aMark; attribute vec2 aLoc;
-      varying float vRim, vTone, vMark, vZ; varying vec2 vLoc; varying vec3 vN, vV, vP;
+      attribute float aRim, aTone, aMark; attribute vec2 aLoc, aCore;
+      varying float vRim, vTone, vMark, vZ; varying vec2 vLoc, vCore; varying vec3 vN, vV, vP;
       void main() {
-        vRim = aRim; vTone = aTone; vMark = aMark; vLoc = aLoc; vZ = 1.0;
+        vRim = aRim; vTone = aTone; vMark = aMark; vLoc = aLoc; vCore = aCore; vZ = 1.0;
         vec3 p, n = vec3(0.0, 1.0, 0.0);
         #ifdef HYPERBOLIC
           vec3 q = uBoost * position;
@@ -146,7 +148,7 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
       }`,
     fragmentShader: /* glsl */`
       uniform sampler2D grain; uniform float uH, uCut; uniform vec3 uFadeC; uniform vec2 uFade;
-      varying float vRim, vTone, vMark, vZ; varying vec2 vLoc; varying vec3 vN, vV, vP;
+      varying float vRim, vTone, vMark, vZ; varying vec2 vLoc, vCore; varying vec3 vN, vV, vP;
       const vec3 DARK = vec3(0.150, 0.198, 0.185), CHALKY = vec3(0.945, 0.925, 0.867);
       const vec3 ORANGE = vec3(1.0, 0.584, 0.345), YELLOW = vec3(0.957, 0.839, 0.451), PINK = vec3(0.949, 0.604, 0.557);
       void main() {
@@ -161,8 +163,8 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
         vec3 c = mix(DARK, CHALKY, fill);
         if (vMark > 0.5) {
           if (vMark < 1.5) c = mix(c, ORANGE, 0.75);
-          else if (vMark < 2.5) c = mix(c, YELLOW, 1.0 - smoothstep(0.26, 0.26 + max(px, 0.02), vRim));
-          else if (vMark < 3.5) c = mix(c, PINK, smoothstep(0.55, 0.6, vRim) * 0.9);
+          else if (vMark < 2.5) c = mix(c, YELLOW, 1.0 - smoothstep(0.26, 0.26 + max(px, 0.02), length(vCore)));
+          else if (vMark < 3.5) c = mix(c, PINK, smoothstep(0.55, 0.6, length(vCore)) * 0.9);
           else if (vMark < 4.5) c = mix(c, PINK, 0.8);
           else c = mix(c, ORANGE, 0.55);
         }
