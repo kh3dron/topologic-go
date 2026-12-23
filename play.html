@@ -14,14 +14,14 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="description" content="Watch or play chess and Go on quotient surfaces.">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <script type="module" crossorigin src="./assets/play-uG9mOofA.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/version-BsT_d_Rn.js">
-  <link rel="modulepreload" crossorigin href="./assets/preload-helper-PPVm8Dsz.js">
-  <link rel="modulepreload" crossorigin href="./assets/go-BMUVZEhV.js">
-  <link rel="modulepreload" crossorigin href="./assets/go-BLlXaDxi.js">
-  <link rel="modulepreload" crossorigin href="./assets/index-CNyWBGwX.js">
-  <link rel="modulepreload" crossorigin href="./assets/routes-2HQtT3Eh.js">
-  <link rel="stylesheet" crossorigin href="./assets/version-B9LGueZL.css">
+  <script type="module" crossorigin src="./assets/play-B-6FEdOv.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/version-B9j-aQMG.js">
+  <link rel="modulepreload" crossorigin href="./assets/polygon-CZxogEMn.js">
+  <link rel="modulepreload" crossorigin href="./assets/go-hSu2omXi.js">
+  <link rel="modulepreload" crossorigin href="./assets/go-CQRkD__m.js">
+  <link rel="modulepreload" crossorigin href="./assets/index-D30QC39x.js">
+  <link rel="modulepreload" crossorigin href="./assets/routes-CfuilM-v.js">
+  <link rel="stylesheet" crossorigin href="./assets/version-B6Q8k5Sb.css">
 </head>
 
 <body>
@@ -71,14 +71,11 @@
         <header class="surface-dock-head">
           <span class="surface-dock-title">3D</span>
           <span id="surface-name" class="surface-dock-name"></span>
+          <button id="surface-expand" class="surface-dock-btn" aria-pressed="false">Expand</button>
           <button id="surface-close" class="surface-dock-btn" aria-label="Hide 3D view" title="Hide">&times;</button>
         </header>
         <canvas id="surface-live" aria-label="Current position in 3D. Drag to rotate, click a cell to play it."></canvas>
-        <div id="surface-views" class="segmented surface-views" role="group" aria-label="3D view">
-          <button class="seg-btn" data-view="board">Board</button>
-          <button class="seg-btn" data-view="tiling">Tiling</button>
-          <button class="seg-btn active" data-view="surface">Surface</button>
-        </div>
+        <div id="surface-views" class="segmented surface-views" role="group" aria-label="3D view"></div>
       </section>
     </main>
     <aside id="info-panel">
