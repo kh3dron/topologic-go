@@ -7,6 +7,7 @@ import { grainTexture } from './chalk';
 import { createCellModel } from './cells';
 import type { Model, Pick, StageBoard, Stop, View } from './model';
 import { createQuotientModel } from './quotient';
+import { createSkinModel } from './solid';
 
 export type { StageBoard, Stop, View, Pick } from './model';
 
@@ -133,6 +134,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions = {}):
     if (!model) return;
     if (!opts.still) time += dt;
     advance(dt);
+    if (!opts.still && dt > 0 && board?.tick?.(dt)) model.repaint();
     insideK = opts.still ? Number(inside) : inside ? Math.min(1, insideK + dt / 1.8) : Math.max(0, insideK - dt / 1.4);
     const k = ease(insideK);
 
@@ -214,7 +216,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: StageOptions = {}):
       model?.dispose();
       if (model) body.remove(model.group);
       board = next;
-      model = next.kind === 'quotient' ? createQuotientModel(next, grain, small) : createCellModel(next, grain);
+      model = next.kind === 'quotient' ? createQuotientModel(next, grain, small)
+        : next.kind === 'skin' ? createSkinModel(next, grain) : createCellModel(next, grain);
       body.add(model.group);
       model.repaint();
       // same surface, another game: stay where we are. A new board opens at its first stop

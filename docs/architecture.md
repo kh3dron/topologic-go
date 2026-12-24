@@ -45,6 +45,7 @@ Everything derives from two Maps; adding entries is the main extension mechanism
   - hypergo: Go on the same {4,6} patch — untouched Go rules (capture/suicide/superko/two-pass/territory, komi 6.5 provisional) over `hyperNeighbors()` instead of `project()`; board serialized as one char per cell
   - pentachess: chess on a 3524-cell patch of the {5,4} tiling (family `hyperbolic-54`), completing Hawksley's conceptual pentagonal variant. A pentagon's opposite feature alternates kind (edge<->corner), so rook rays alternate edge/vertex crossings; bishops cross vertices only (unique opposite cell at a degree-4 vertex, colour-preserving — {5,4} is checkerboard-colourable); knights take the article's 10 edge-then-far-edge jumps; pawn headings alternate edge/corner; edge gluings are pi-rotations about edge midpoints (pentagons have no central symmetry, so translations cannot glue them)
   - snake: deterministic; RNG injected by the wrapper
+  - tron, mines, five, rocks: see Arcade games below
 - `src/engine/games/cellgo.ts` — `createCellGo({ neighbors, komi, ... })`: Go on any adjacency list. `hexgo.ts` and `hatgo.ts` are boards for it; `hypergo.ts` and `hextorusgo.ts` predate it and keep their own copies of the rules. Browser half: `src/cellgo.ts` (one table object per game) and `src/views/cellgo.ts` (SVG)
 - `src/engine/games/hatchess.ts` — chess on the hat. Builds an edge and corner mesh over the whole patch, precomputes every rook and bishop line, then plays on a window of it. Browser half: `src/hatchess.ts`, `src/views/hatchess.ts` (draws the route to the destination under the pointer). `src/views/cellsvg.ts` is the SVG frame it shares with the cell Go views
 - `src/engine/games/hatpatch.ts` — the hat tiling patch as exact integer placements; generated and checked by `scripts/hat.ts`. `src/cellshapes.ts` holds the outlines of the flat cell boards for the 2D view, the stage and the catalog
@@ -90,6 +91,19 @@ Everything derives from two Maps; adding entries is the main extension mechanism
   - `play.ts` — 3D surface dock (`#surface-dock`, sidebar `#show-surface`, preference in localStorage `topologic.surface3d`, default on above 900px; `#surface-expand` fills the board area) for every game; boots offline (hotseat, from `?g=&t=`; restores the variant's saved game from localStorage via `history.ts`, else starts fresh) or online (`?online=<id>`, lazy-imports net/online so Supabase stays out of the offline bundle; hides New Game + Undo); exposes `window.__topo.project` and `window.__hex` debug hooks
   - `game.ts` — lobby: magic-link auth, create/join/list open games, redirect to `play.html?online=<id>`
   - `about.ts` — renders catalog entries + census table from the registries
+
+## Arcade games
+
+- `src/engine/board.ts` — `Board`: cells with four sides and a table of steps (`next`, `turn`, `flip`). A rider keeps a `Frame` (which side of its cell is up, and whether it has been turned over); `cross()` moves both. Built from `project()` (`topoBoard`), the skin of a voxel solid (`solidBoard`) or neighbour lists (`patchBoard`, `looseBoard`)
+- `src/engine/arenas.ts` — `ARENAS`: boards outside `TOPOLOGIES`, addressed by `t=`: cube, twoholes, knot, hyper46, hat, hexagon. `games` lists what runs there; `joins` files the board under an existing landing entry. `boardOf(id, size)` returns any board. `state.ts` `currentBoardId` is the board in play; `currentTopology` is unchanged on an arena
+- `src/engine/games/`
+  - `tron` — trail stored as links between cell sides, so every renderer draws it from the same data. Computer riders count the cells they reach first
+  - `mines` — a number counts `board.around`, with multiplicity on a topology: a cell drawn twice next to a number counts twice
+  - `five` — lines are read through `project()`. The computer wins, blocks, or searches runs of fours. Takes part in online play
+  - `rocks` — continuous; positions in board widths. The ship flies in the unrolled plane, rocks and shots live on the board
+- `src/arcade/` — `scene.ts` places cells on screen (plane tiling, solid in perspective, Poincare disk, flat polygons) as a list of `Spot`s; `paint.ts` draws a game onto spots without knowing the board; `space.ts` does the same for rocks; `host.ts` is the canvas, frame loop and input; `cells.ts` adds hover, drag and a keyboard cursor
+- `GameView` hooks used here: `choices` (sidebar settings), `clickCell` (3D board), `undoPast` (undo past the computer's reply), `dock` (small or no 3D dock)
+- `src/surface/demos.ts` — the same painters on the 3D boards: live state in the dock, self-playing demos in the catalog. A `StageBoard` with `tick` is repainted when it returns true. `src/surface/solid.ts` is the stage model for solids
 
 ## Invariants
 

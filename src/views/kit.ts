@@ -69,6 +69,18 @@ export interface GameView {
   scoreHud?(): string | null;
   infoPanel(topo: Topology): InfoPanel;
 
+  // Settings shown in the sidebar for local games; changing one starts a new game.
+  choices?: { label: string; options: { id: string; label: string }[]; value(): string; set(id: string): void }[];
+
+  // Room for the 3D dock beside a game that needs the whole screen.
+  dock?(): 'small' | 'none';
+
+  // Plays a cell picked on the 3D board, for games that draw their own canvas.
+  clickCell?(cell: number): void;
+
+  // Undo steps past positions that are nobody's turn to act on.
+  undoPast?(): boolean;
+
   // Online play: load the server's authoritative state, and engage/disengage
   // move gating + commit reporting.
   loadState(serialized: unknown): void;

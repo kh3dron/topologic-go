@@ -21,6 +21,11 @@ import { clickPenta, pentaBoard, pentaCheckedKingCell, pentaLegalDestinations, p
 import { hatGoTable, hexGoTable } from '../cellgo';
 import type { CellGoTable } from '../cellgo';
 import { clickHat, hatChecked, hatDestinations, hatSelected, hatState } from '../hatchess';
+import { fiveState } from '../five';
+import { minesState } from '../mines';
+import { rocksState, rocksVersion } from '../rocks';
+import { tronState, tronVersion } from '../tron';
+import { arcadeSheet } from './demos';
 import { snakeBodySet, snakeFood, snakeHeadKey } from '../snake';
 import { viewFor } from '../views';
 import { clickCanonicalCell, onBoardRendered, renderBoard, updateStatus } from '../render';
@@ -118,6 +123,19 @@ function boardNow(): StageBoard {
       },
     };
   }
+  let seen = -1, wait = 0;
+  const changed = (version: () => number, every: number) => (dt: number): boolean => {
+    wait += dt;
+    if (version() === seen || wait < every) return false;
+    seen = version(); wait = 0;
+    return true;
+  };
+  switch (currentGame) {
+    case 'tron': return arcadeSheet(currentTopology, 'tron', () => ({ tron: tronState }), changed(() => tronVersion, 0));
+    case 'rocks': return arcadeSheet(currentTopology, 'rocks', () => ({ rocks: rocksState }), changed(() => rocksVersion, 0.045));
+    case 'mines': return arcadeSheet(currentTopology, 'mines', () => ({ mines: minesState }));
+    case 'five': return arcadeSheet(currentTopology, 'five', () => ({ five: fiveState }));
+  }
   const plan = planSurface(currentTopology);
   const base = { kind: 'quotient' as const, name: `${plan.name}:${currentTopology.id}`, plan, topo: currentTopology };
   if (currentGame === 'go') {
@@ -137,6 +155,7 @@ function boardNow(): StageBoard {
 }
 
 function boardTitle(b: StageBoard): string {
+  if (b.kind === 'skin') return b.name;
   if (b.kind === 'cells' && b.title) return b.title;
   return b.kind === 'quotient' ? (b.plan.shear ? 'Hex torus' : b.plan.name) : b.name === 'Hexagon' ? b.name : `${b.name} hyperbolic plane`;
 }
@@ -149,7 +168,8 @@ function play(at: Pick, size: number): void {
       const [q, r] = hexAt(at.u * size, at.v * size, size);
       if (currentGame === 'hextorus') clickHexTorus(q, r);
       else if (hexTorusGoGameOver || !placeHexTorusGoStone(hexTorusGoIndex(q, r))) return;
-    } else { clickCanonicalCell(row, col); return; }
+    } else if (viewFor(currentGame).family === 'custom') { viewFor(currentGame).clickCell?.(row * size + col); return; }
+    else { clickCanonicalCell(row, col); return; }
   } else if (currentGame === 'hexchess') clickHex(...allHexCells()[at.cell]);
   else if (currentGame === 'hyperchess') clickHyper(at.cell);
   else if (currentGame === 'pentachess') clickPenta(at.cell);

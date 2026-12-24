@@ -9,6 +9,7 @@ npm run dev -- --port 5199 --strictPort   # then drive with Playwright (below)
 ```
 
 - `scripts/census.ts` prints MOVE-0 / singular cells / verdict for every (game, topology) — the fastest signal that engine or registry changes are sane
+- `scripts/boards.ts` checks the arcade boards (every step reverses, Euler characteristic and corner counts of the solids) and plays each arcade game on every board; run it after any change to `src/engine/{board,arenas}.ts` or those games
 - `scripts/cover.ts` checks the tiling-to-surface animation for every topology: run it after any change to `src/surface/{plan,cover,embed}.ts`
 - `scripts/hat.ts` checks the hat board on exact kites: 8 per tile, no overlap, no hole. `--write [--radius=<n>]` regenerates it; a new patch renumbers tiles and invalidates saved and online `hatgo` and `hatchess` games
 - `scripts/smoke-online.mjs` — end-to-end backend smoke (needs SUPABASE_URL / ANON_KEY / SERVICE_ROLE_KEY env; creates and cleans up throwaway users)
@@ -29,6 +30,7 @@ npm run dev -- --port 5199 --strictPort   # then drive with Playwright (below)
   - Keyboard: chess and Go are fully playable with arrows + Enter/Space (Escape hides the cursor); the cursor's cell carries `.kb-cursor` on every displayed copy, so drivers can `page.keyboard.press(...)` instead of computing cell indices
   - Clicking canonical cell (r,c): cells are `.square, .void-cell` (chess/snake) or `.go-intersection, .void-cell` (Go); index i maps to plane cell `(floor(i/cols), i%cols)` with cols = length of `#board`'s computed `grid-template-columns`; find an i where `window.__topo.project(R, C, size)` equals the target and the rect is inside `#board-container`, then `.click()` it
   - Hyperbolic chess (`?g=hyperchess`) has no DOM cells: it renders to `.hyper-canvas`. Drive moves via `window.__hyper.click(cellId)` (plus `board() / turn() / over() / cellCount()`); real-mouse tests must compute Poincare-disk coordinates themselves (view home is centred on the white queen's forward edge; the spine runs vertically)
+  - Arcade games (`tron`, `rocks`, `mines`, `five`) draw to `.arcade-canvas`; settings are `#choices .choice-btn`; read state by importing `/src/<game>.ts` in the page (dev server only, and restart it after editing or the import is a second copy)
   - Overlay: `#topology-overlay`, `.topo-tile`, `.topo-label` (ORIGINAL / REFLECTED / ROTATED 90|180|270)
   - 3D dock: `#surface-dock`, `#surface-expand`, buttons `#surface-views .seg-btn` (built per game); wait 3.3 s after a stop button before clicking the 3D board by coordinates
   - Zoom: `#zoom-in` / `#zoom-out` / `#zoom-level`; wheel throttled 120ms
@@ -47,6 +49,11 @@ npm run dev -- --port 5199 --strictPort   # then drive with Playwright (below)
   - Drive the UI: picker entry, tessellated overlay labels correct, one legal move per game
 - Design rule: NEVER patch rules or setup per topology; degenerate results are intentional findings
 - Naming/metadata conventions: orbifold strings use `inf` and `x` ASCII (`*inf inf`, `22 inf`, `*x`); `formal.orientable` refers to the quotient surface
+
+## Add an arena
+
+- One entry in `ARENAS` (`src/engine/arenas.ts`). For a solid, add its unit cubes to `SOLIDS`; cubes may not touch along an edge only
+- Add its expected Euler characteristic to `scripts/boards.ts` and a glyph to `SOLID_GLYPH` in `src/landing.ts`
 
 ## Add a game
 

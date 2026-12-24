@@ -4,9 +4,9 @@ Orientation for humans and agents. Read this first, then the file that matches y
 
 ## What this project is
 
-- Browser games (chess, Go, hex chess, snake) played on non-standard board topologies (torus, Mobius, Klein bottle, ...)
+- Browser games (light cycles, space rocks, minesweeper, five in a row, snake, chess, Go) played on non-standard board topologies (torus, Mobius, Klein bottle, ...)
 - Vanilla TypeScript + Vite, no framework; three.js for the 3D surface views (lazy-loaded, `src/surface/`); optional Supabase backend for online play (self-hosted in Docker since 2026-07-28, see `../selfhost/README.md`)
-- Core idea: every square-grid variant is the same game on a quotient of the infinite plane, defined by one function `project(row, col, size) -> cell | null`
+- Core idea: every square-grid variant is the same game on a quotient of the infinite plane, defined by one function `project(row, col, size) -> cell | null`. Boards that are not one (solids, hyperbolic plane, hat) are arenas: cells with sides, `src/engine/arenas.ts`
 - Research stance: rules are NEVER patched per topology; degenerate games (torus chess = mate at move 0) are findings, not bugs
 
 ## Doc map
@@ -28,6 +28,7 @@ npm run dev                 # Vite dev server
 npm run build               # production build to dist/
 npx tsc --noEmit            # typecheck (vite build does NOT run tsc; strict mode on)
 npx tsx scripts/census.ts   # headless engine census + serializer round-trip (tsx not committed)
+npx tsx scripts/boards.ts   # arcade boards and games: steps reverse, corner counts, computer against computer
 ```
 
 - No test framework, no linter. Verification = typecheck + census script + driving the UI with Playwright (see `workflows.md`)
@@ -46,7 +47,7 @@ npx tsx scripts/census.ts   # headless engine census + serializer round-trip (ts
 - `watch.html` — spectate live games (`src/watch.ts`)
 - `leaderboard.html` — snake best scores, one table per topology (`src/leaderboard.ts`)
 - `about.html` — spec page + live census table (`src/about.ts`)
-- Deep links: `?g=<gameId>&t=<topologyId>` (t only for square-grid games)
+- Deep links: `?g=<gameId>&t=<topologyId>` (t only for square-grid games; for `tron` and `mines` it can also be an arena id)
 
 ## Known drift
 

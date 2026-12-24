@@ -52,7 +52,7 @@ export function createQuotientModel(b: QuotientBoard, grain: THREE.Texture, smal
 
   // ---- textures ----
   const paper = document.createElement('canvas');
-  paper.width = paper.height = small ? TEX / 2 : TEX;
+  paper.width = paper.height = small || b.live ? TEX / 2 : TEX;
   const paperCtx = paper.getContext('2d')!;
   const paperTex = new THREE.CanvasTexture(paper);
   paperTex.anisotropy = 8;

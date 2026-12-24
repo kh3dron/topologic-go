@@ -54,7 +54,11 @@ Not every board on the site is a quotient of the Euclidean plane. These live out
 
 - Hexagonal Go (`hexgo`) — Go on Gliński's 91-cell hexagon: 6 neighbours inside, 4 on sides, 3 in corners. Komi 6.5 provisional
 
-Further ideas in this family: spherical chess from Hawksley's Part 1.
+- Cube, two-holed block, trefoil knot (arenas `cube`, `twoholes`, `knot`) — the square cells on the skin of a solid, for Light Cycles and Minesweeper. Curvature sits at corners where 3 or 5 squares meet: 8 of the first on the cube (Euler characteristic 2), 8 and 16 on the block (-2), 40 and 40 on the knot (0). None is a gluing of one flat square
+
+Arcade games on the topologies, computer against computer (`scripts/boards.ts`): Light Cycles is close to even everywhere. Five in a Row is not: on the eight boards with a mirror the first player won 44 of 48, since a stone lines up with its own reflection; on `mirrorbox` and `alcove` three stones can make a line.
+
+Further ideas in this family: spherical chess from Hawksley's Part 1; Snake and Go on the solids.
 
 ## Census
 

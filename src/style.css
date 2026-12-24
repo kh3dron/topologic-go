@@ -236,6 +236,32 @@ button:active,
   color: var(--accent-ink);
 }
 
+#choices:empty { display: none; }
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choice .size-label { margin-bottom: 4px; }
+
+.choice-btn {
+  text-align: left;
+  padding: 6px 10px;
+}
+
+.choice-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.arcade-canvas {
+  display: block;
+  touch-action: none;
+}
+
 #about-link {
   display: block;
 }
@@ -1156,6 +1182,11 @@ body.doc-page {
   background: var(--paper);
 }
 
+@media (min-width: 901px) {
+  .surface-dock.small:not(.expanded) { width: 236px; }
+  .surface-dock.small:not(.expanded) #surface-views { display: none; }
+}
+
 .surface-dock.expanded {
   inset: 60px 12px 12px;
   width: auto;
@@ -1637,7 +1668,9 @@ body.catalog-page {
   justify-self: center;
 }
 
-.view-bar[hidden] { display: none; }
+.view-bar[hidden],
+.view-inside[hidden],
+#mode-toggle[hidden] { display: none; }
 
 .view-desc {
   font-family: var(--font-display);
@@ -1880,6 +1913,8 @@ body.catalog-page {
    a compact control bar, a board that owns most of the viewport, and the info
    panel below. */
 @media (max-width: 720px) {
+  .choice { flex-direction: row; align-items: center; }
+  .choice .size-label { margin: 0 6px 0 0; }
   body:has(#app) {
     overflow: auto;
     height: auto;

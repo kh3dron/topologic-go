@@ -20,7 +20,7 @@ const DISC = 1.4;           // disk radius on the stage
 const BOWL = 0.27;          // hyperboloid scale on the stage
 const Z_CUT = 6.8;          // hyperboloid height where the sheet dissolves
 const FINE = 120;           // cells with centres below this height get smooth edges
-const MARK: Record<Mark, number> = { selected: 1, dest: 2, capture: 3, check: 4, last: 5 };
+const MARK: Record<Mark, number> = { selected: 1, dest: 2, capture: 3, check: 4, last: 5, rider1: 6, rider2: 7, rider3: 8, open: 9, near: 10, flag: 11, shut: 12 };
 
 type P3 = [number, number, number];   // hyperboloid (X, Y, Z), or flat (x, z, 1)
 const smooth = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
@@ -151,6 +151,7 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
       varying float vRim, vTone, vMark, vZ; varying vec2 vLoc, vCore; varying vec3 vN, vV, vP;
       const vec3 DARK = vec3(0.150, 0.198, 0.185), CHALKY = vec3(0.945, 0.925, 0.867);
       const vec3 ORANGE = vec3(1.0, 0.584, 0.345), YELLOW = vec3(0.957, 0.839, 0.451), PINK = vec3(0.949, 0.604, 0.557);
+      const vec3 BLUE = vec3(0.561, 0.773, 0.914), GREEN = vec3(0.647, 0.839, 0.620);
       void main() {
         vec2 g = texture2D(grain, vLoc * 0.55).rg;
         float solid = 1.0 - smoothstep(uCut * 0.6, uCut, vZ);
@@ -166,7 +167,10 @@ export function createCellModel(b: CellBoard, grain: THREE.Texture): Model {
           else if (vMark < 2.5) c = mix(c, YELLOW, 1.0 - smoothstep(0.26, 0.26 + max(px, 0.02), length(vCore)));
           else if (vMark < 3.5) c = mix(c, PINK, smoothstep(0.55, 0.6, length(vCore)) * 0.9);
           else if (vMark < 4.5) c = mix(c, PINK, 0.8);
-          else c = mix(c, ORANGE, 0.55);
+          else if (vMark < 5.5) c = mix(c, ORANGE, 0.55);
+          else if (vMark < 8.5) c = mix(DARK, vMark < 6.5 ? ORANGE : vMark < 7.5 ? BLUE : GREEN, 0.7 + 0.3 * g.g);
+          else if (vMark < 10.5) c = mix(DARK * 0.85, YELLOW, vMark < 9.5 ? 0.0 : 1.0 - smoothstep(0.16, 0.16 + max(px, 0.02), length(vCore)));
+          else c = mix(mix(DARK, CHALKY, 0.4 + 0.2 * g.g), ORANGE, vMark > 11.5 ? 0.0 : 1.0 - smoothstep(0.42, 0.42 + max(px, 0.02), length(vCore)));
         }
         float w = max(0.045, px * 0.9);
         float line = smoothstep(1.0 - w - px, 1.0 - w * 0.5, vRim) * (1.0 - smoothstep(0.3, 0.9, px));

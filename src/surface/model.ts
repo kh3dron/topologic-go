@@ -2,6 +2,7 @@
 //   quotient  a square sheet glued along its edges (quotient.ts)
 //   cells     a mesh of polygon cells: flat hexagons, or a patch of the
 //             hyperbolic plane (cells.ts)
+//   skin      the surface of a solid made of unit cubes (solid.ts)
 // Each model owns a sequence of stops; the shell moves one continuous position
 // along it, so scrubbing, buttons, and the tour are the same motion.
 
@@ -10,6 +11,7 @@ import type { Ink } from './chalk';
 import type { StandType } from './pieces';
 import type { SurfacePlan } from './plan';
 import type { Topology } from '../topology';
+import type { Solid } from '../engine/board';
 
 export type View = 'board' | 'tiling' | 'surface' | 'poincare' | 'klein' | 'hyperboloid';
 export interface Stop { id: View; label: string; hold: number; travel: number; }  // travel: seconds from the previous stop
@@ -35,6 +37,8 @@ export interface QuotientBoard {
   paint(ctx: CanvasRenderingContext2D, px: number): void;
   pieces?(): PieceSpec[];
   mover?: MoverSpec;
+  live?: boolean;                               // repainted many times a second: keep the texture small
+  tick?(dt: number): boolean;                   // true = repaint
 }
 
 export interface CellShape { center: [number, number]; reach?: number;   // reach: centre to nearest edge, for cells that are not regular
@@ -44,7 +48,8 @@ export interface CellGeometry {
   shapes: CellShape[];
   cell: number;             // distance between neighbouring centres
 }
-export type Mark = 'selected' | 'dest' | 'capture' | 'check' | 'last';
+export type Mark = 'selected' | 'dest' | 'capture' | 'check' | 'last'
+  | 'rider1' | 'rider2' | 'rider3' | 'open' | 'near' | 'flag' | 'shut';
 export interface CellPiece { cell: number; type: StandType; ink: Ink; }
 export interface CellBoard {
   kind: 'cells';
@@ -54,11 +59,22 @@ export interface CellBoard {
   geometry: CellGeometry;
   pieces(): CellPiece[];
   marks?(): Map<number, Mark>;
+  tick?(dt: number): boolean;
   focus?(): number | null;                      // cell to keep centred
   demo?: { types: StandType[]; start: number; dests(type: StandType, from: number): number[] };
 }
 
-export type StageBoard = QuotientBoard | CellBoard;
+export interface SkinBoard {
+  kind: 'skin';
+  name: string;
+  about: string;
+  solid: Solid;
+  columns: number;                              // cells per row of the texture
+  paint(ctx: CanvasRenderingContext2D, px: number): void;
+  tick?(dt: number): boolean;
+}
+
+export type StageBoard = QuotientBoard | CellBoard | SkinBoard;
 export type Pick = { u: number; v: number } | { cell: number };
 
 export interface Tick {

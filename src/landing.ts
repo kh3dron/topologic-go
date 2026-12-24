@@ -2,6 +2,7 @@ import './report';
 import { GameType } from './state';
 import { TOPOLOGIES, Topology } from './topology';
 import { GAMES, usesTopology } from './engine';
+import { Arena, ARENAS, ARENA_MAP } from './engine/arenas';
 import { variantHref, variantSearch, PlayMode } from './routes';
 import { createPreview } from './preview';
 import { planSurface } from './surface/plan';
@@ -16,7 +17,7 @@ mountVersionBadge();
 // and fold onto its surface, pick a game, play. Everything derives from the
 // registries, so a new topology or game appears here automatically.
 
-interface GameOption { id: GameType; name: string; }
+interface GameOption { id: GameType; name: string; t?: string; }    // t: board id, where it differs from the entry's
 
 // One selectable board. Topology boards share the chess/go/snake lineup; the hex
 // family (no project()) is its own board with a single game.
@@ -31,6 +32,7 @@ interface Entry {
   spec: string[];
   search: string;
   notation: string;        // what the board is, in symbols
+  arena?: Arena;
   preview?: 'hex' | 'hyper' | 'penta' | 'hextorus' | 'hat'; // static preview drawing; undefined = #TODO placeholder
 }
 
@@ -102,7 +104,34 @@ for (const m of otherGames) {
   entries.push(entry);
 }
 
-const entryById = new Map(entries.map(e => [e.id, e]));
+// Boards for the arcade games: some are boards listed above, others are new.
+const arenaEntries = new Map<string, Entry>();
+for (const a of ARENAS) {
+  const games = a.games.map((id): GameOption => ({ id: id as GameType, name: GAMES.get(id)!.name, t: a.id }));
+  const host = entries.find(e => e.games.some(g => g.id === a.joins));
+  if (host) { host.games.unshift(...games); arenaEntries.set(a.id, host); continue; }
+  const entry: Entry = {
+    id: a.id, name: a.name, group: 'Solids', topo: null, games, topoId: a.id, surface: a.surface, spec: a.spec,
+    search: `${a.name} ${a.surface} solid`.toLowerCase(), notation: a.surface, arena: a,
+  };
+  entries.splice(entries.findIndex(e => e.group === DIM_GROUP[1]), 0, entry);
+  arenaEntries.set(a.id, entry);
+}
+for (const e of entries) e.search += ` ${e.games.map(g => g.name.toLowerCase()).join(' ')}`;
+
+const PITCH: Partial<Record<GameType, string>> = {
+  tron: 'You leave a wall behind you. So does everyone else. Last one riding wins.',
+  rocks: 'Shoot the rocks. Your shots come back round, and so do you.',
+  mines: 'Clear the board without digging up a mine. The neighbours are not where you expect.',
+  five: 'Five stones in a row, straight through the seams.',
+};
+const HOW: Partial<Record<GameType, string>> = {
+  tron: 'Against 1 or 3 computer riders, or 2 players on one keyboard.', rocks: 'Single-player. Arrow keys and space, or hold the pointer.',
+  mines: 'Single-player, against the clock.', five: 'Against the computer, 2 players here, or online.',
+  snake: 'Single-player. Arrow keys or WASD.',
+};
+
+const entryById = new Map([...entries.map((e): [string, Entry] => [e.id, e]), ...arenaEntries]);
 // Deep links address non-topology boards by game id (?g=hypergo); alias every
 // game on a merged board entry to that entry.
 for (const e of entries) {
@@ -137,7 +166,7 @@ const preview = createPreview(document.getElementById('preview-canvas') as HTMLC
 
 // ==================== STATE ====================
 let selectedId = 'mobius';
-let selectedGame: GameType = 'chess';
+let selectedGame: GameType = 'tron';
 let mode: PlayMode = 'playground';
 // Directed-challenge opponent (profile id), carried opaquely from the players
 // page into the lobby via the launch link.
@@ -145,6 +174,7 @@ let opponent: string | null = null;
 
 let stage: Stage | null = null;
 let surfaceKit: typeof import('./surface/boards') | null = null;
+let demoKit: typeof import('./surface/demos') | null = null;
 let stageFailed = false;
 
 const itemEls = new Map<string, HTMLButtonElement>();
@@ -211,7 +241,7 @@ function toggleGroup(group: string): void {
 function select(id: string): void {
   const entry = entryById.get(id);
   if (!entry) return;
-  selectedId = id;
+  id = selectedId = entry.id;
   if (!entry.games.some(g => g.id === selectedGame)) selectedGame = entry.games[0].id;
 
   // Always reveal the group holding the active board.
@@ -251,22 +281,24 @@ function buildGameOptions(entry: Entry): void {
 function updateLaunch(): void {
   const entry = entryById.get(selectedId)!;
   const gameName = entry.games.find(g => g.id === selectedGame)?.name ?? 'game';
-  const withOpponent = opponent && mode === 'challenge' && !GAMES.get(selectedGame)?.soloOnly;
-  playBtn.href = variantHref(mode, selectedGame, entry.topoId)
+  const solo = GAMES.get(selectedGame)?.soloOnly ?? false;
+  const withOpponent = opponent && mode === 'challenge' && !solo;
+  const option = entry.games.find(g => g.id === selectedGame);
+  playBtn.href = variantHref(mode, selectedGame, option?.t ?? entry.topoId)
     + (withOpponent ? `&opponent=${opponent}` : '');
   playBtn.textContent = `Play ${gameName}`;
 
-  const spec = entry.topo?.spec ?? GAMES.get(selectedGame)?.catalog?.spec ?? [];
+  const spec = entry.topo?.spec ?? (option?.t ? ARENA_MAP.get(option.t)!.spec : undefined) ?? GAMES.get(selectedGame)?.catalog?.spec ?? [];
   specEl.innerHTML = spec.map(s => `<span class="spec-line">${sentence(s).replace(/<->/g, '\u2194')}</span>`).join('');
   descEl.textContent = describe(entry);
 
-  if (selectedGame === 'snake') {
-    verdictEl.textContent = 'Single-player. Arrow keys or WASD.';
-  } else {
-    verdictEl.textContent = '';
-  }
+  verdictEl.textContent = HOW[selectedGame] ?? '';
+  document.getElementById('mode-toggle')!.hidden = solo;
+  modeNote.textContent = solo ? '' : mode === 'challenge'
+    ? 'Open a game and share the link, or challenge a friend.'
+    : 'Both sides on one device.';
 
-  history.replaceState(null, '', variantSearch(selectedGame, entry.topoId)
+  history.replaceState(null, '', variantSearch(selectedGame, option?.t ?? entry.topoId)
     + (opponent ? `&opponent=${opponent}` : ''));
 }
 
@@ -277,6 +309,7 @@ function updateLaunch(): void {
 // lazily, so the picker works before the WebGL bundle arrives; the flat
 // particle preview is the fallback without WebGL.
 function describe(entry: Entry): string {
+  if (PITCH[selectedGame]) return PITCH[selectedGame]!;
   if (!entry.topo) return '';
   const t = entry.topo;
   if (selectedGame === 'go') return t.goDesc;
@@ -294,21 +327,33 @@ const ngon = (n: number, r: number, turn: number) => Array.from({ length: n }, (
   return `${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`;
 }).join('L');
 
+const SOLID_GLYPH: Record<string, string> = {
+  cube: 'M50 10L85 30V70L50 90L15 70V30ZM15 30L50 50L85 30M50 50V90',
+  twoholes: 'M8 28H92V72H8ZM22 40H42V60H22ZM58 40H78V60H58Z',
+  knot: 'M38 62C10 60 8 22 34 20C58 18 66 44 60 60M70 58C80 82 44 96 30 78C22 68 28 54 38 46M52 36C62 28 90 30 90 52C90 70 64 72 48 64',
+};
+
 function glyph(e: Entry, arrows: boolean): string {
   if (e.topo) return polygonSvg(planSurface(e.topo), arrows);
   if (e.preview === 'hextorus') return polygonSvg(planSurface(TOPOLOGIES.find(t => t.id === 'torus')!), arrows).replace('class="polygon"', 'class="polygon sheared"');
   const open = '<svg class="polygon" viewBox="0 0 100 100" fill="none" stroke="#f1ecdd" stroke-width="4" stroke-linejoin="round" aria-hidden="true">';
+  if (e.arena) return `${open}<path d="${SOLID_GLYPH[e.arena.id]}"/></svg>`;
   if (e.preview === 'hex') return `${open}<path d="M${ngon(6, 40, 0)}Z"/></svg>`;
   if (e.preview === 'hat') return `${open}<path d="M${HAT_RING.map(([x, y]) => `${(15 + (x + 1.5) * 11.5).toFixed(1)} ${(26 + (y + 1.8) * 11.5).toFixed(1)}`).join('L')}Z"/></svg>`;
   return `${open}<circle cx="50" cy="50" r="40"/><path d="M${ngon(e.preview === 'penta' ? 5 : 4, 20, e.preview === 'penta' ? -Math.PI / 2 : Math.PI / 4)}Z"/></svg>`;
 }
 
-const stageBoardFor = (entry: Entry): StageBoard | null => surfaceKit?.catalogBoard(selectedGame, entry.topo) ?? null;
+const stageBoardFor = (entry: Entry): StageBoard | null => {
+  if (!surfaceKit || !demoKit) return null;
+  const option = entry.games.find(g => g.id === selectedGame);
+  return PITCH[selectedGame] ? demoKit.arcadeDemo(selectedGame, entry.topo, option?.t ?? entry.topoId) : surfaceKit.catalogBoard(selectedGame, entry.topo);
+};
 
 let shown: StageBoard | null = null;
 
 function viewText(v: View, board: StageBoard | null): string {
   if (!board) return '';
+  if (board.kind === 'skin') return board.about;
   if (stage?.inside()) {
     return board.kind === 'quotient'
       ? stage.stops().length > 1
@@ -388,6 +433,7 @@ function refreshStage(): void {
     btn.addEventListener('click', () => { hold(); stage!.setInside(false); stage!.setView(s.id); syncViewUi(); });
     return btn;
   }));
+  insideBtn.hidden = shown.kind === 'skin';
   scrub.max = String(stops.length - 1);
   blackboard.classList.toggle('one-stop', stops.length < 2);
   syncScrub(stage.position());
@@ -411,8 +457,9 @@ async function mountStage(): Promise<void> {
   try {
     const probe = document.createElement('canvas');
     if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no WebGL');
-    const [stageMod, boards] = await Promise.all([import('./surface/stage'), import('./surface/boards')]);
+    const [stageMod, boards, demos] = await Promise.all([import('./surface/stage'), import('./surface/boards'), import('./surface/demos')]);
     surfaceKit = boards;
+    demoKit = demos;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     stage = stageMod.createStage(surfaceCanvas, {
       autoplay: !reduced,
@@ -476,9 +523,6 @@ function setMode(next: PlayMode): void {
   for (const btn of document.querySelectorAll<HTMLElement>('#mode-toggle .seg-btn')) {
     btn.classList.toggle('active', btn.dataset.mode === next);
   }
-  modeNote.textContent = next === 'challenge'
-    ? 'Open a game and share the link, or challenge a friend.'
-    : 'Both sides on one device.';
   updateLaunch();
 }
 

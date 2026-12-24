@@ -118,7 +118,7 @@ function hexTorus(game: GameType): QuotientBoard {
 
 // ==================== CELL BOARDS ====================
 const cache = new Map<string, unknown>();
-function once<T>(key: string, make: () => T): T {
+export function once<T>(key: string, make: () => T): T {
   if (!cache.has(key)) cache.set(key, make());
   return cache.get(key) as T;
 }
@@ -131,7 +131,7 @@ const flat = ({ cells, reach }: FlatBoard): CellGeometry => ({ hyperbolic: false
 export const hatGeometry = (): CellGeometry => once('hat', () => flat(hatBoard));
 export const hatChessGeometry = (): CellGeometry => once('hatchess', () => flat(hatChessShape));
 
-function tilingGeometry(cells: readonly { transform: Mob; center: C; light: boolean }[], boundary: readonly C[], inradius: number): CellGeometry {
+export function tilingGeometry(cells: readonly { transform: Mob; center: C; light: boolean }[], boundary: readonly C[], inradius: number): CellGeometry {
   return {
     hyperbolic: true,
     cell: 2 * inradius,

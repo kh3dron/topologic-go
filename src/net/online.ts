@@ -260,10 +260,10 @@ export async function enterOnlineGame(gameId: string): Promise<OnlineHandle> {
     updateStatus();
     updateBanner(g);
     updateTitle(g);
-    // Pass is a Go move; only a seated player gets the button (seat can be
+    // Pass is a move in every Go; only a seated player gets the button (seat can be
     // claimed after load, so this tracks every update).
     document.getElementById('pass-btn')
-      ?.classList.toggle('visible', g.variant === 'go' && myColor !== null);
+      ?.classList.toggle('visible', view.showsPassButton && myColor !== null);
   }
 
   // initial paint

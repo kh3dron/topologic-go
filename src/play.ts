@@ -1,6 +1,7 @@
 import './report';
-import { currentGame, currentTopology, setCurrentGame, setTopology } from './state';
+import { currentBoardId, currentGame, currentTopology, setArena, setCurrentGame, setTopology } from './state';
 import { TOPOLOGY_MAP } from './topology';
+import { ARENA_MAP } from './engine/arenas';
 import { viewFor } from './views';
 import { GO_SIZE, setGoSize } from './go';
 import { clickHex, hexBoard, hexCurrentTurn, hexGameOver } from './hexchess';
@@ -35,6 +36,7 @@ document.getElementById('pass-btn')!.addEventListener('click', () => {
 
 document.getElementById('undo-btn')!.addEventListener('click', () => {
   if (undoMove()) {
+    if (viewFor(currentGame).undoPast?.()) undoMove();
     updateStatus();
     renderBoard();
   }
@@ -71,8 +73,12 @@ function setSurfacePref(on: boolean): void {
 }
 
 function syncSurfaceDock(): void {
-  document.getElementById('surface-control')!.classList.add('visible');
-  surfaceDock.hidden = !surfaceToggle.checked;
+  // the arcade boards that are not quotients are already drawn as they are
+  const room = viewFor(currentGame).dock?.();
+  const flat = !ARENA_MAP.has(currentBoardId) && room !== 'none';
+  surfaceDock.classList.toggle('small', room === 'small');
+  document.getElementById('surface-control')!.classList.toggle('visible', flat);
+  surfaceDock.hidden = !surfaceToggle.checked || !flat;
   if (surfaceDock.hidden) return;
   if (liveSurface) { liveSurface.refresh(); return; }
   if (liveLoading) return;
@@ -183,12 +189,16 @@ function bootOffline(): void {
   const params = readVariantParams();
   setCurrentGame(params.game);
   if (TOPOLOGY_MAP.has(params.topoId)) setTopology(params.topoId);
+  else if (ARENA_MAP.get(params.topoId)?.games.includes(params.game)) setArena(params.topoId);
   if (params.size) {
     goBoardSize = params.size;
     setGoSize(goBoardSize);
   }
 
-  document.getElementById('reset')!.addEventListener('click', init);
+  document.getElementById('reset')!.addEventListener('click', e => {
+    (e.currentTarget as HTMLElement).blur();      // Space belongs to the game again
+    init();
+  });
 
   for (const btn of document.querySelectorAll<HTMLButtonElement>('.size-btn')) {
     btn.addEventListener('click', () => {
@@ -265,8 +275,34 @@ function syncChrome(): void {
   document.getElementById('undo-btn')!.classList.toggle('visible', view.saveState !== undefined);
   document.getElementById('size-control')!.classList.toggle('visible', currentGame === 'go');
   syncSizeButtons();
+  buildChoices();
 
   syncViewControls();
+}
+
+// The game's own settings (rivals, mines, opponent).
+function buildChoices(): void {
+  const el = document.getElementById('choices')!;
+  el.replaceChildren(...(viewFor(currentGame).choices ?? []).map(c => {
+    const group = document.createElement('div');
+    group.className = 'choice';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', c.label);
+    const label = document.createElement('span');
+    label.className = 'size-label';
+    label.textContent = c.label;
+    const buttons = c.options.map(o => {
+      const b = document.createElement('button');
+      b.className = 'choice-btn';
+      b.textContent = o.label;
+      b.addEventListener('click', () => { c.set(o.id); mark(); b.blur(); init(); syncSurfaceDock(); });
+      return { o, b };
+    });
+    const mark = () => { for (const { o, b } of buttons) { b.classList.toggle('active', o.id === c.value()); b.setAttribute('aria-pressed', String(o.id === c.value())); } };
+    mark();
+    group.append(label, ...buttons.map(x => x.b));
+    return group;
+  }));
 }
 
 function syncSizeButtons(): void {
@@ -279,7 +315,7 @@ function syncSizeButtons(): void {
 // too); the slide animation only makes sense on tessellated topologies.
 function syncViewControls(): void {
   const view = viewFor(currentGame);
-  const topo = view.usesTopology;
+  const topo = view.usesTopology && view.family === 'square-grid';
   const tess = topo && currentTopology.tessellated;
   const slideControl = document.getElementById('slide-control')!;
   const slideCheckbox = document.getElementById('slide-board') as HTMLInputElement;
@@ -294,7 +330,7 @@ function syncViewControls(): void {
 
 function updateUrl(): void {
   const size = currentGame === 'go' && goBoardSize !== GO_SIZE ? goBoardSize : null;
-  history.replaceState(null, '', variantSearch(currentGame, currentTopology.id, size));
+  history.replaceState(null, '', variantSearch(currentGame, currentBoardId, size));
 }
 
 // localStorage key for the current offline variant's saved game.

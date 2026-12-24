@@ -16,10 +16,19 @@ import { hexGoModule } from './games/hexgo.ts';
 import { hatChessModule } from './games/hatchess.ts';
 import { hatGoModule } from './games/hatgo.ts';
 import { snakeModule } from './games/snake.ts';
+import { tronModule } from './games/tron.ts';
+import { rocksModule } from './games/rocks.ts';
+import { minesModule } from './games/mines.ts';
+import { fiveModule } from './games/five.ts';
 
 export type AnyGameModule = GameModule<any, any, any>;
 
 export const GAMES = new Map<string, AnyGameModule>([
+  [tronModule.id, tronModule],
+  [rocksModule.id, rocksModule],
+  [minesModule.id, minesModule],
+  [fiveModule.id, fiveModule],
+  [snakeModule.id, snakeModule],
   [chessModule.id, chessModule],
   [goModule.id, goModule],
   [hexModule.id, hexModule],
@@ -31,7 +40,6 @@ export const GAMES = new Map<string, AnyGameModule>([
   [hexGoModule.id, hexGoModule],
   [hatChessModule.id, hatChessModule],
   [hatGoModule.id, hatGoModule],
-  [snakeModule.id, snakeModule],
 ]);
 
 // The board family whose members are the TOPOLOGIES quotients. A game "uses
@@ -44,5 +52,5 @@ export function usesTopology(gameId: string): boolean {
   return GAMES.get(gameId)?.boardFamily === TOPOLOGY_FAMILY;
 }
 
-export { chessModule, goModule, hexModule, hyperModule, hyperGoModule, pentaModule, hexTorusModule, hexTorusGoModule, hexGoModule, hatChessModule, hatGoModule, snakeModule };
+export { chessModule, goModule, hexModule, hyperModule, hyperGoModule, pentaModule, hexTorusModule, hexTorusGoModule, hexGoModule, hatChessModule, hatGoModule, snakeModule, tronModule, rocksModule, minesModule, fiveModule };
 export * from './core.ts';

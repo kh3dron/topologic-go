@@ -51,3 +51,23 @@ export function playStoneSound(): void {
   thump.start(t);
   thump.stop(t + 0.1);
 }
+
+// Short pitched blips for the arcade games.
+const BLIPS = {
+  turn: [330, 300, 0.03, 0.03, 'square'], shot: [900, 320, 0.09, 0.05, 'square'], break: [180, 50, 0.2, 0.16, 'triangle'],
+  crash: [220, 32, 0.6, 0.2, 'sawtooth'], win: [440, 880, 0.3, 0.1, 'triangle'], dig: [520, 420, 0.04, 0.05, 'triangle'],
+} as const;
+export function playBlip(kind: keyof typeof BLIPS): void {
+  const c = ensureCtx();
+  if (!c || c.state !== 'running') return;
+  const [from, to, dur, vol, type] = BLIPS[kind], t = c.currentTime;
+  const osc = c.createOscillator(), gain = c.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(gain).connect(c.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
