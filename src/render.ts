@@ -1,3 +1,4 @@
+import { isPhone } from './views/kit';
 import { currentGame, currentTopology } from './state';
 import { historyOnStateChange } from './history';
 import { SEAM_SCHEME_COLORS, SeamColoring, seamColor, seamColoring, tileOrientation } from './topology';
@@ -5,7 +6,7 @@ import { CellOpts, GameView, RenderDeps, VIEWS, viewFor } from './views';
 
 const MAX_ARROWS_PER_EDGE = 8;
 
-const ZOOM_LEVELS = [0.5, 0.67, 0.8, 1, 1.2, 1.5, 2];
+const ZOOM_LEVELS = [0.5, 0.64, 0.8, 1, 1.2, 1.5, 2];
 const DEFAULT_ZOOM_INDEX = 3;
 let zoomIndex = DEFAULT_ZOOM_INDEX;
 
@@ -108,6 +109,7 @@ function updateZoomLabel(): void {
   if (label) label.textContent = `${Math.round(ZOOM_LEVELS[zoomIndex] * 100)}%`;
 }
 
+let zoomChosen = false;
 export function zoomStep(delta: number, anchorX?: number, anchorY?: number): void {
   const next = Math.min(Math.max(zoomIndex + delta, 0), ZOOM_LEVELS.length - 1);
   if (next === zoomIndex) return;
@@ -118,6 +120,7 @@ export function zoomStep(delta: number, anchorX?: number, anchorY?: number): voi
   const oldCell = cellPx();
 
   zoomIndex = next;
+  zoomChosen = true;
   applyCellVars();
 
   // Keep the board point under the anchor fixed (zoom scales cells uniformly)
@@ -137,10 +140,20 @@ export function resetZoom(): void {
 // grows it. Phones land with the full board visible instead of a cropped
 // corner. Tessellated boards are unbounded, so they keep the default and pan.
 export function fitZoomToContainer(): void {
-  if (!isGrid() || currentTopology.tessellated) return;
+  if (!isPhone() && (!isGrid() || currentTopology.tessellated)) return;
   const containerEl = document.getElementById('board-container')!;
-  const fit = Math.min(containerEl.clientWidth, containerEl.clientHeight);
+  let fit = Math.min(containerEl.clientWidth, containerEl.clientHeight);
   if (fit === 0) return;
+  if (!isGrid()) {
+    while (zoomIndex > 0 && (customExtentW > containerEl.clientWidth * 1.1 || customExtentH > containerEl.clientHeight * 1.1)) {
+      zoomIndex--;
+      renderBoard();
+    }
+    updateZoomLabel();
+    return;
+  }
+  // a tiling has no edge to cut off: a sliver of one copy shows on the other side
+  if (currentTopology.tessellated && !currentView().action) fit *= 1.1;
   const base = boardSize() * currentView().cellBase;
   while (zoomIndex > 0 && base * ZOOM_LEVELS[zoomIndex] > fit) zoomIndex--;
   applyCellVars();
@@ -660,7 +673,11 @@ export function updateBoardPosition(): void {
 export function initPanControls(): void {
   const containerEl = document.getElementById('board-container')!;
   const DRAG_CLICK_THRESHOLD = 5;
+  const SWIPE = 24;
+  const AIM_BELOW = 30;   // px; a smaller cell takes two taps, aim then play
   let isPanning = false;
+  let swipe: { id: number; x: number; y: number } | null = null;
+  let byTouch = false;
   let dragDistance = 0;
   let dragStartX = 0;
   let dragStartY = 0;
@@ -680,6 +697,13 @@ export function initPanControls(): void {
   // scrolling. Taps still arrive as plain clicks on the cells.
   containerEl.addEventListener('pointerdown', (e) => {
     dragDistance = 0;
+    byTouch = e.pointerType === 'touch';
+    const view = currentView();
+    if (view.onSwipe && byTouch) {
+      if (!swipe) { swipe = { id: e.pointerId, x: e.clientX, y: e.clientY }; containerEl.setPointerCapture(e.pointerId); }
+      return;
+    }
+    if (view.action) return;
     pinchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinchPointers.size === 2) {
       isPanning = false;
@@ -702,6 +726,16 @@ export function initPanControls(): void {
 
   let panFrameId: number | null = null;
   document.addEventListener('pointermove', (e) => {
+    if (swipe && e.pointerId === swipe.id) {
+      const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+      dragDistance = Math.max(dragDistance, Math.abs(dx), Math.abs(dy));
+      if (Math.hypot(dx, dy) < SWIPE) return;
+      if (Math.abs(dx) > Math.abs(dy)) currentView().onSwipe?.(0, Math.sign(dx));
+      else currentView().onSwipe?.(Math.sign(dy), 0);
+      swipe.x = e.clientX;
+      swipe.y = e.clientY;
+      return;
+    }
     const pt = pinchPointers.get(e.pointerId);
     if (pt) {
       pt.x = e.clientX;
@@ -737,6 +771,10 @@ export function initPanControls(): void {
   });
 
   const endPan = (e: PointerEvent) => {
+    if (swipe?.id === e.pointerId) {
+      swipe = null;
+      if (e.type === 'pointerup' && dragDistance <= DRAG_CLICK_THRESHOLD) currentView().onTouchTap?.();
+    }
     pinchPointers.delete(e.pointerId);
     if (pinchPointers.size < 2) pinchRefDist = null;
     isPanning = false;
@@ -752,7 +790,16 @@ export function initPanControls(): void {
       e.stopPropagation();
       e.preventDefault();
       dragDistance = 0;
+      return;
     }
+    if (!byTouch || !e.isTrusted || currentGame !== 'go' || cellPx() >= AIM_BELOW) return;
+    const hit = [...cursorEls].find(([, els]) => els.some(el => el.contains(e.target as Node)));
+    if (!hit || hit[0] === kbCursor?.join(',')) { clearKbCursor(); return; }
+    e.stopPropagation();
+    e.preventDefault();
+    kbCursor = hit[0].split(',').map(Number) as [number, number];
+    applyKbCursor();
+    document.getElementById('status')!.textContent = 'Tap again to place';
   }, { capture: true });
 
   let lastWheel = 0;
@@ -766,10 +813,23 @@ export function initPanControls(): void {
   }, { passive: false });
 
   let resizeTimer: number | null = null;
-  window.addEventListener('resize', () => {
+  let was = `${containerEl.clientWidth} ${containerEl.clientHeight}`;
+  new ResizeObserver(() => {
+    const now = `${containerEl.clientWidth} ${containerEl.clientHeight}`;
+    if (now === was) return;
+    was = now;
     if (resizeTimer !== null) window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => renderBoard(), 120);
-  });
+    resizeTimer = window.setTimeout(() => {
+      if (isPhone() && !zoomChosen) {
+        zoomIndex = DEFAULT_ZOOM_INDEX;
+        applyCellVars();
+        requestPanReset();
+        if (!isGrid()) renderBoard();
+        fitZoomToContainer();
+      }
+      renderBoard();
+    }, 120);
+  }).observe(containerEl);
 
   applyCellVars();
   updateZoomLabel();

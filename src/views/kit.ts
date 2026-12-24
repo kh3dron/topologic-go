@@ -75,6 +75,16 @@ export interface GameView {
   // Room for the 3D dock beside a game that needs the whole screen.
   dock?(): 'small' | 'none';
 
+  // Real-time game: two fingers are two thumbs, not a pinch.
+  action?: boolean;
+
+  // Touch steering for square-grid games: a swipe as a plane direction, and a tap.
+  onSwipe?(dr: number, dc: number): void;
+  onTouchTap?(): void;
+
+  // What a tap does, for games with a second action that a mouse has a button for.
+  tool?: { labels: [string, string]; on(): boolean; toggle(): void };
+
   // Plays a cell picked on the 3D board, for games that draw their own canvas.
   clickCell?(cell: number): void;
 
@@ -106,6 +116,12 @@ export interface GameView {
   // custom-render hook; returns the on-screen extent so pan/centering works
   renderCustom?(boardEl: HTMLElement, cellPx: number, deps: RenderDeps): Extent;
 }
+
+export const isTouch = (): boolean => window.matchMedia('(pointer: coarse)').matches;
+// The phone layout of the play page; the same query as in style.css.
+export const PHONE = '(max-width: 720px), (max-width: 960px) and (max-height: 500px)';
+export const isPhone = (): boolean => window.matchMedia(PHONE).matches;
+export const sheetOpen = (): boolean => document.body.dataset.sheet !== undefined;
 
 export function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);

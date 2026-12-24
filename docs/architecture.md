@@ -105,6 +105,16 @@ Everything derives from two Maps; adding entries is the main extension mechanism
 - `GameView` hooks used here: `choices` (sidebar settings), `clickCell` (3D board), `undoPast` (undo past the computer's reply), `dock` (small or no 3D dock)
 - `src/surface/demos.ts` — the same painters on the 3D boards: live state in the dock, self-playing demos in the catalog. A `StageBoard` with `tick` is repainted when it returns true. `src/surface/solid.ts` is the stage model for solids
 
+## Phone layout
+
+- One query, written twice: `PHONE` in `src/views/kit.ts` and the play-page media block in `src/style.css` (width up to 720 px, or landscape up to 500 px high). Change both together
+- `play.html` becomes one fixed screen: title row, status, board, action bar (a left column in landscape). `#settings` and `#info-panel` open over the board from the Settings and Rules buttons (`setSheet` in `play.ts`); real-time games hold still while one is open (`sheetOpen()`)
+- `fitZoomToContainer()` shrinks every board to the screen, and again after a rotation or when the 3D view opens, until the player zooms
+- `GameView` touch hooks: `action` (two fingers are two thumbs, no pinch zoom), `onSwipe` / `onTouchTap` (square-grid games), `tool` (what a tap does: minesweeper Dig / Flag)
+- Go cells under 30 px take two taps: the first aims, the second places
+- Two-player light cycles in portrait turns the top half round, for players at either end of the phone. Space rocks steers by a stick that starts wherever the thumb lands
+- The landing keeps its Play button at the bottom of the screen
+
 ## Invariants
 
 - No playability patches: identical rules and setup on every topology (see `TOPOLOGIES.md`); the engine reports degenerate outcomes honestly

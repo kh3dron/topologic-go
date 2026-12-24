@@ -6,15 +6,16 @@ import type { MinesLevel } from '../engine/games/mines';
 import { bestTime, dig, minesBoard, minesLevel, minesSeconds, minesState, newBest, resetMines, setMinesLevel } from '../mines';
 import { playBlip } from '../sound';
 import { currentBoardId, currentGame } from '../state';
-import { GameView, RenderDeps } from './kit';
+import { GameView, isTouch, RenderDeps } from './kit';
 
 const CELL = 44;
+let flagging = false;
 const cells = cellHost({
   id: 'mines', cellBase: CELL, second: 'f',
   board: minesBoard,
   paint: (ctx, spots, look) => paintMines(ctx, spots, minesState, look),
   pick(cell, flag) {
-    if (!dig(cell, flag)) return false;
+    if (!dig(cell, flag || (flagging && !minesState.open[cell]))) return false;
     playBlip(minesState.status === 'lost' ? 'crash' : minesState.status === 'won' ? 'win' : 'dig');
     return true;
   },
@@ -34,7 +35,8 @@ export const minesView: GameView = {
   showsPassButton: false,
   cellBase: CELL,
   size: () => MINES_SIZE,
-  reset() { resetMines(); cells.reset(); },
+  reset() { resetMines(); cells.reset(); flagging = false; },
+  tool: { labels: ['Dig', 'Flag'], on: () => flagging, toggle: () => { flagging = !flagging; } },
   loadState: () => {},
   setOnline: () => {},
   choices: [{
@@ -45,7 +47,7 @@ export const minesView: GameView = {
 
   status() {
     const s = minesState, best = bestTime();
-    if (s.status === 'ready') return `Click to dig. Right-click or hold to flag.${best === null ? '' : ` Best ${best} s`}`;
+    if (s.status === 'ready') return `${isTouch() ? 'Tap to dig, hold to flag.' : 'Click to dig. Right-click or hold to flag.'}${best === null ? '' : ` Best ${best} s`}`;
     if (s.status === 'lost') return 'That was a mine. New game to try again';
     if (s.status === 'won') return `Cleared in ${minesSeconds()} s${newBest ? ', a new best' : best === null ? '' : `. Best ${best} s`}`;
     return `${s.mineCount - s.flags.filter(Boolean).length} mines left`;

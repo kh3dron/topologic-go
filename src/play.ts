@@ -17,6 +17,7 @@ import {
 import { mountVersionBadge } from './version';
 import type { LiveSurface } from './surface/live';
 import { initSound } from './sound';
+import { isPhone, isTouch, PHONE } from './views/kit';
 
 const onlineId = new URLSearchParams(window.location.search).get('online');
 
@@ -112,6 +113,31 @@ document.getElementById('surface-close')!.addEventListener('click', () => {
   syncSurfaceDock();
 });
 
+// ==================== PHONE SHEETS ====================
+// Settings and rules open over the board; real-time games hold still meanwhile.
+const sheetButtons = [...document.querySelectorAll<HTMLButtonElement>('.sheet-btn')];
+function setSheet(name: string | null): void {
+  if (name) document.body.dataset.sheet = name;
+  else delete document.body.dataset.sheet;
+  for (const b of sheetButtons) b.setAttribute('aria-expanded', String(b.dataset.sheet === name));
+}
+for (const b of sheetButtons) {
+  b.addEventListener('click', () => { setSheet(document.body.dataset.sheet === b.dataset.sheet ? null : b.dataset.sheet!); b.blur(); });
+}
+document.getElementById('sheet-backdrop')!.addEventListener('click', () => setSheet(null));
+window.addEventListener('keydown', e => { if (e.key === 'Escape') setSheet(null); });
+window.matchMedia(PHONE).addEventListener('change', () => setSheet(null));
+
+const toolBtn = document.getElementById('tool-btn')!;
+function syncTool(): void {
+  const tool = viewFor(currentGame).tool;
+  toolBtn.classList.toggle('visible', !!tool && isTouch());
+  if (!tool) return;
+  toolBtn.textContent = `Tap: ${tool.labels[Number(tool.on())].toLowerCase()}`;
+  toolBtn.setAttribute('aria-pressed', String(tool.on()));
+}
+toolBtn.addEventListener('click', () => { viewFor(currentGame).tool?.toggle(); syncTool(); });
+
 document.getElementById('zoom-in')!.addEventListener('click', () => zoomStep(1));
 document.getElementById('zoom-out')!.addEventListener('click', () => zoomStep(-1));
 document.getElementById('zoom-level')!.addEventListener('click', resetZoom);
@@ -169,6 +195,7 @@ async function bootOnline(id: string): Promise<void> {
     // Pass-button visibility is owned by online.ts (the seat can be claimed
     // from the banner after load).
     syncViewControls();
+    if (view.family === 'custom') renderBoard();
     fitZoomToContainer();
     requestPanReset();
     renderBoard();
@@ -226,6 +253,7 @@ function bootOffline(): void {
   } else {
     init();
   }
+  if (isPhone() && viewFor(currentGame).family === 'custom') { fitZoomToContainer(); requestPanReset(); renderBoard(); }
 
   // Hex chess debug hook: drive moves and read state from headless tests.
   (window as unknown as Record<string, unknown>).__hex = {
@@ -259,6 +287,8 @@ function bootOffline(): void {
 function init(): void {
   clearHistory();
   viewFor(currentGame).reset();
+  setSheet(null);
+  syncTool();
   requestPanReset();
   updateStatus();
   renderBoard();
@@ -315,6 +345,7 @@ function syncSizeButtons(): void {
 // too); the slide animation only makes sense on tessellated topologies.
 function syncViewControls(): void {
   const view = viewFor(currentGame);
+  document.body.classList.toggle('action-game', view.action === true);
   const topo = view.usesTopology && view.family === 'square-grid';
   const tess = topo && currentTopology.tessellated;
   const slideControl = document.getElementById('slide-control')!;

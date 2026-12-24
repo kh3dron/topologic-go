@@ -12,6 +12,7 @@ import type { C, Mob } from '../engine/games/hyperchess';
 import { planSurface } from '../surface/plan';
 import { CHALK, edgeLabels, PAIR_COLORS } from '../surface/polygon';
 import { Topology, TOPOLOGY_MAP } from '../topology';
+import { isTouch } from '../views/kit';
 
 export type Pt = readonly [number, number];
 export interface Spot {
@@ -80,7 +81,7 @@ function planeScene(topo: Topology, n: number, base: number, fit: boolean): Scen
   return {
     layout(w, h, zoom) {
       s = base * zoom;
-      if (fit) s = Math.min(s, (Math.min(w, h) - 24) / n * zoom);
+      if (fit) s = Math.min(s, Math.max(isTouch() ? 30 : 0, (Math.min(w, h) - 24) / n) * zoom);
       const span = [h / s, w / s];
       const [r, c] = at.map((v, i) => {
         if (extent[i] === null) return v;

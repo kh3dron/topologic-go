@@ -2,8 +2,10 @@
 // on the page. Pointer input arrives as taps, holds, drags and flicks.
 
 import { currentGame } from '../state';
+import { sheetOpen } from '../views/kit';
 import type { Extent, RenderDeps } from '../views/kit';
 
+export interface Hold { x: number; y: number; x0: number; y0: number; touch: boolean }
 export interface HostSpec {
   id: string;
   cellBase: number;
@@ -13,7 +15,7 @@ export interface HostSpec {
   onDrag?(dx: number, dy: number): void;
   onFlick?(heading: number, x: number, y: number, w: number, h: number): void;   // 0 up, 1 right, 2 down, 3 left; where it began
   onHover?(x: number, y: number | null): void;
-  onHold?(at: { x: number; y: number } | null): void;    // pointer pressed, wherever it moves
+  onHold?(at: Hold | null): void;    // pointer pressed, wherever it moves
   cursor?: string;
 }
 export interface Host {
@@ -30,7 +32,7 @@ export function createHost(spec: HostSpec): Host {
   function frame(now: number): void {
     if (!canvas?.isConnected) { last = 0; return; }
     requestAnimationFrame(frame);
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    const dt = last && !sheetOpen() ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
@@ -59,14 +61,14 @@ export function createHost(spec: HostSpec): Host {
       const [x, y] = local(e);
       el.setPointerCapture(e.pointerId);
       const d = { x, y, lx: x, ly: y, moved: false, done: false, timer: 0 };
-      if (e.pointerType === 'touch') d.timer = window.setTimeout(() => { if (!d.moved && !d.done) { d.done = true; spec.onTap?.(x, y, true); } }, LONG_PRESS);
+      if (e.pointerType === 'touch') d.timer = window.setTimeout(() => { if (!d.moved && !d.done) { d.done = true; navigator.vibrate?.(12); spec.onTap?.(x, y, true); } }, LONG_PRESS);
       presses.set(e.pointerId, d);
-      spec.onHold?.({ x, y });
+      spec.onHold?.({ x, y, x0: x, y0: y, touch: e.pointerType === 'touch' });
     });
     el.addEventListener('pointermove', e => {
       const [x, y] = local(e), down = presses.get(e.pointerId);
       if (!down) { if (!presses.size) spec.onHover?.(x, y); return; }
-      spec.onHold?.({ x, y });
+      spec.onHold?.({ x, y, x0: down.x, y0: down.y, touch: e.pointerType === 'touch' });
       const dx = x - down.x, dy = y - down.y;
       if (!down.moved && Math.hypot(dx, dy) > SLOP) { down.moved = true; window.clearTimeout(down.timer); spec.onHover?.(0, null); }
       if (down.done || !down.moved) return;

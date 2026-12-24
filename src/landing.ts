@@ -126,9 +126,9 @@ const PITCH: Partial<Record<GameType, string>> = {
   five: 'Five stones in a row, straight through the seams.',
 };
 const HOW: Partial<Record<GameType, string>> = {
-  tron: 'Against 1 or 3 computer riders, or 2 players on one keyboard.', rocks: 'Single-player. Arrow keys and space, or hold the pointer.',
+  tron: 'Against 1 or 3 computer riders, or 2 players on one keyboard or phone.', rocks: 'Single-player. Arrow keys and space, or drag on a touch screen.',
   mines: 'Single-player, against the clock.', five: 'Against the computer, 2 players here, or online.',
-  snake: 'Single-player. Arrow keys or WASD.',
+  snake: 'Single-player. Arrow keys, WASD or swipes.',
 };
 
 const entryById = new Map([...entries.map((e): [string, Entry] => [e.id, e]), ...arenaEntries]);
@@ -177,6 +177,8 @@ let surfaceKit: typeof import('./surface/boards') | null = null;
 let demoKit: typeof import('./surface/demos') | null = null;
 let stageFailed = false;
 
+// one column: the list is below the stage
+const narrow = window.matchMedia('(max-width: 640px)');
 const itemEls = new Map<string, HTMLButtonElement>();
 const groupEls = new Map<string, HTMLElement>();
 const collapsedState = new Map<string, boolean>();
@@ -194,7 +196,7 @@ function buildList(): void {
   for (const group of groupOrder) {
     const groupEl = document.createElement('div');
     groupEl.className = 'topo-group';
-    collapsedState.set(group, false);
+    collapsedState.set(group, narrow.matches);
 
     const header = document.createElement('button');
     header.className = 'topo-group-header';
@@ -215,7 +217,10 @@ function buildList(): void {
       item.innerHTML =
         `<span class="topo-thumb" aria-hidden="true">${glyph(e, false)}</span>` +
         `<span class="topo-item-name">${e.name}</span>`;
-      item.addEventListener('click', () => select(e.id));
+      item.addEventListener('click', () => {
+        select(e.id);
+        if (narrow.matches) window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
       itemsEl.appendChild(item);
       itemEls.set(e.id, item);
     }
@@ -286,7 +291,10 @@ function updateLaunch(): void {
   const option = entry.games.find(g => g.id === selectedGame);
   playBtn.href = variantHref(mode, selectedGame, option?.t ?? entry.topoId)
     + (withOpponent ? `&opponent=${opponent}` : '');
-  playBtn.textContent = `Play ${gameName}`;
+  const on = document.createElement('span');
+  on.className = 'play-board';
+  on.textContent = entry.name;
+  playBtn.replaceChildren(`Play ${gameName}`, on);
 
   const spec = entry.topo?.spec ?? (option?.t ? ARENA_MAP.get(option.t)!.spec : undefined) ?? GAMES.get(selectedGame)?.catalog?.spec ?? [];
   specEl.innerHTML = spec.map(s => `<span class="spec-line">${sentence(s).replace(/<->/g, '\u2194')}</span>`).join('');

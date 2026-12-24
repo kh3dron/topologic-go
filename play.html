@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Playground - Topologic Games</title>
   <meta property="og:site_name" content="Topologic Games">
   <meta property="og:title" content="Topologic Games - Playground">
@@ -22,29 +22,36 @@
     <nav id="sidebar">
       <a id="catalog-link" href="./index.html">&larr; Catalog</a>
       <h1 id="game-title">Chess</h1>
-      <label id="slide-control" class="checkbox-control">
-        <input type="checkbox" id="slide-board">
-        <span>Animate</span>
-      </label>
-      <label id="boundary-control" class="checkbox-control">
-        <input type="checkbox" id="show-boundaries">
-        <span>Boundaries</span>
-      </label>
-      <label id="surface-control" class="checkbox-control">
-        <input type="checkbox" id="show-surface">
-        <span>3D view</span>
-      </label>
-      <div id="size-control">
-        <span class="size-label">Board</span>
-        <button class="size-btn" data-size="9">9</button>
-        <button class="size-btn" data-size="13">13</button>
-        <button class="size-btn" data-size="19">19</button>
+      <div id="settings">
+        <label id="slide-control" class="checkbox-control">
+          <input type="checkbox" id="slide-board">
+          <span>Animate</span>
+        </label>
+        <label id="boundary-control" class="checkbox-control">
+          <input type="checkbox" id="show-boundaries">
+          <span>Boundaries</span>
+        </label>
+        <label id="surface-control" class="checkbox-control">
+          <input type="checkbox" id="show-surface">
+          <span>3D view</span>
+        </label>
+        <div id="size-control">
+          <span class="size-label">Board</span>
+          <button class="size-btn" data-size="9">9</button>
+          <button class="size-btn" data-size="13">13</button>
+          <button class="size-btn" data-size="19">19</button>
+        </div>
+        <div id="choices"></div>
       </div>
-      <div id="choices"></div>
-      <button id="pass-btn" class="action-btn">Pass</button>
-      <button id="undo-btn" class="action-btn" disabled>Undo</button>
-      <a id="about-link" href="./about.html">About</a>
-      <button id="reset">New game</button>
+      <div id="actions">
+        <button class="sheet-btn" data-sheet="settings" aria-expanded="false" aria-controls="settings">Settings</button>
+        <button class="sheet-btn" data-sheet="rules" aria-expanded="false" aria-controls="info-panel">Rules</button>
+        <button id="tool-btn" class="action-btn" aria-pressed="false"></button>
+        <button id="pass-btn" class="action-btn">Pass</button>
+        <button id="undo-btn" class="action-btn" disabled>Undo</button>
+        <a id="about-link" href="./about.html">About</a>
+        <button id="reset">New game</button>
+      </div>
     </nav>
     <main id="game-area">
       <div id="top-bar">
@@ -72,6 +79,7 @@
         <div id="surface-views" class="segmented surface-views" role="group" aria-label="3D view"></div>
       </section>
     </main>
+    <div id="sheet-backdrop"></div>
     <aside id="info-panel">
       <details class="panel-section">
         <summary class="panel-label">1 Site</summary>

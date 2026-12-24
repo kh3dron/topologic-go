@@ -4,7 +4,7 @@ import {
   snakeBodySet, snakeHeadKey, snakeFood, snakeScore, snakeStatus, snakeLength,
   resetSnake, tickSnake, steerSnake, snakeRunLog, snakeEnded,
 } from '../snake';
-import { CellOpts, GameView, InfoPanel, RenderDeps } from './kit';
+import { CellOpts, GameView, InfoPanel, isTouch, RenderDeps, sheetOpen } from './kit';
 
 const SNAKE_CELL = 34;
 const TICK_MS = 150;
@@ -40,7 +40,7 @@ function installKeys(): void {
 function startLoop(): void {
   if (tickTimer !== null) return;
   tickTimer = window.setInterval(() => {
-    if (snakeStatus !== 'playing') return;
+    if (snakeStatus !== 'playing' || sheetOpen()) return;
     tickSnake();
     if (snakeEnded()) void submitScore(snakeRunLog());
     deps?.rerender();
@@ -94,14 +94,23 @@ export const snakeView: GameView = {
     installKeys();
     startLoop();
   },
+  action: true,
+  onSwipe(dr, dc) { steerSnake([dr, dc]); deps?.refreshStatus(); },
+  onTouchTap() {
+    if (snakeStatus !== 'dead' && snakeStatus !== 'won') return;
+    resetSnake();
+    scoreNote = '';
+    deps?.rerender();
+    deps?.refreshStatus();
+  },
   loadState: () => {},   // solo game: no online state to load
   setOnline: () => {},
 
   status(): string {
     const note = scoreNote ? ` - ${scoreNote}` : '';
     switch (snakeStatus) {
-      case 'ready': return 'Press an arrow key or WASD to start';
-      case 'dead': return `Game over - score ${snakeScore}${note} - New Game to retry`;
+      case 'ready': return isTouch() ? 'Swipe to start' : 'Press an arrow key or WASD to start';
+      case 'dead': return `Game over - score ${snakeScore}${note} - ${isTouch() ? 'tap' : 'New game'} to retry`;
       case 'won': return `Board filled - score ${snakeScore}${note} - you win`;
       default: return `Score ${snakeScore} - length ${snakeLength}`;
     }
@@ -111,7 +120,7 @@ export const snakeView: GameView = {
 
   infoPanel(topo: Topology): InfoPanel {
     return {
-      description: `Arrow keys or WASD to steer. ${topo.snakeDesc}`,
+      description: `Arrow keys, WASD or a swipe to steer. ${topo.snakeDesc}`,
       article: topo.article,
       spec: topo.spec,
       links: [{ label: 'Snake leaderboard', url: './leaderboard.html' }, ...topo.links],

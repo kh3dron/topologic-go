@@ -7,9 +7,12 @@ import { TRON_SIZE } from '../engine/games/tron';
 import { playBlip } from '../sound';
 import { currentBoardId } from '../state';
 import { resetTron, runTron, setTronMode, steer, tally, tickLength, tronBoard, tronClock, tronMode, TronMode, tronState } from '../tron';
+import { isTouch } from './kit';
 import type { GameView } from './kit';
 
 const CELL = 26;
+// two players on one phone sit at either end of it
+const facing = (w: number, h: number): boolean => tronMode === 'two' && h > w && isTouch();
 let scenes: Scene[] = [], of: Board | null = null;
 
 function press(rider: number, heading: number): void {
@@ -44,12 +47,13 @@ const host = createHost({
       ctx.beginPath();
       ctx.rect(0, 0, pw, ph);
       if (two) { ctx.translate(tall ? 0 : i * w / 2, tall ? i * h / 2 : 0); }
+      if (i === 0 && facing(w, h)) { ctx.translate(pw, ph); ctx.rotate(Math.PI); }
       ctx.beginPath(); ctx.rect(0, 0, pw, ph); ctx.clip();
       paintTron(ctx, scene.layout(pw, ph, zoom, dt), tronState, board, t);
       if (two) {
         ctx.strokeStyle = RIDERS[i]; ctx.lineWidth = 6; ctx.strokeRect(0, 0, pw, ph);
         ctx.fillStyle = RIDERS[i]; ctx.font = '600 15px "Helvetica Neue", Helvetica, Arial, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        ctx.fillText(`${RIDER_NAMES[i]}: ${i ? 'arrow keys' : 'WASD'}`, 14, 14);
+        ctx.fillText(`${RIDER_NAMES[i]}: ${isTouch() ? 'swipe here' : i ? 'arrow keys' : 'WASD'}`, 14, 14);
       }
       ctx.restore();
     });
@@ -64,7 +68,10 @@ const host = createHost({
     return true;
   },
   // with two players each half of the screen steers its own rider
-  onFlick: (heading, x, y, w, h) => press(tronMode === 'two' && (h > w ? y > h / 2 : x > w / 2) ? 1 : 0, heading),
+  onFlick(heading, x, y, w, h) {
+    const rider = tronMode === 'two' && (h > w ? y > h / 2 : x > w / 2) ? 1 : 0;
+    press(rider, rider === 0 && facing(w, h) ? (heading + 2) % 4 : heading);
+  },
   onTap: () => again(),
 });
 
@@ -92,13 +99,15 @@ export const tronView: GameView = {
   }],
 
   status() {
-    const s = tronState, two = tronMode === 'two', next = 'Space or tap for the next round';
+    const s = tronState, two = tronMode === 'two', next = isTouch() ? 'Tap for the next round' : 'Space or tap for the next round';
+    if (s.status === 'ready' && isTouch()) return two ? 'Swipe on your half to start' : 'Swipe to start';
     if (s.status === 'ready') return two ? 'Orange: WASD. Blue: arrow keys. Or swipe on your half. Turn to start.' : 'Turn with the arrow keys, WASD or a swipe to start';
     if (s.status === 'playing') return 'Do not hit a trail';
     if (two) return `${s.winner === null ? 'Both crashed' : `${RIDER_NAMES[s.winner]} wins`}. ${next}`;
     if (s.riders[0].alive) return `You win. ${next}`;
     return `${s.riders.some(r => r.alive) ? 'You crashed' : 'Everyone crashed'}. ${next}`;
   },
+  action: true,
   dock: () => (tronMode === 'two' ? 'none' : 'small'),
   scoreHud: () => `${tally[0]} : ${tally[1]}`,
 
